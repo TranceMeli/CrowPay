@@ -16,6 +16,10 @@ CrowPay is a learning project where customers, merchants, and administrators can
 
 The [customer banking workflow](docs/crowpay.md#mvp-customer-banking) simulates deposits and withdrawals for the personal wallet.
 
+## Preview
+
+![CrowPay customer dashboard showing the personal wallet, Loop Meadow credit, recent activity, and open payment requests](docs/screenshots/mvp-acceptance-wallet.png)
+
 ## Quickstart
 
 1. Install the project JDK, Node.js, and PostgreSQL on Windows. Set up the database and start the application using the [demo quickstart](docs/demo-quickstart.md).
