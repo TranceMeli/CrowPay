@@ -2,7 +2,34 @@
 .brand { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; background: var(--color-brand); color: var(--color-surface); padding: clamp(28px, 4vw, 64px); display: flex; flex-direction: column; justify-content: space-between; min-height: 610px; }
 .wordmark { display: flex; gap: 12px; align-items: center; font-size: clamp(1.85rem, 3vw, 2.1rem); line-height: 1.1; letter-spacing: -.06em; font-weight: 700; }
 .wordmark-icon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--color-accent); color: var(--color-brand); font-size: 1.3rem; }
-.privacy-footer { margin-block-start: 1.25rem; font-size: .875rem; }
+.shell-rail, .shell-body { min-width: 0; }
+.shell-rail { display: flex; flex-direction: column; }
+.shell-rail .brand { flex: 1; }
+.shell-body { display: flex; flex-direction: column; }
+.shell-body .content { flex: 1; }
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  border-top: 1px solid var(--color-line);
+  margin-inline: clamp(16px, 5vw, 56px);
+  padding-block: 20px;
+  font-size: .875rem;
+}
+.footer-identity strong { font-size: 1rem; }
+.footer-identity p { margin: 4px 0 8px; }
+.footer-identity small { color: var(--color-muted); font-size: inherit; }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+.footer-nav h2 { font-size: .875rem; margin: 0; }
+.footer-nav ul { display: flex; flex-wrap: wrap; gap: 0 16px; list-style: none; margin: 0; padding: 0; }
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-brand);
+  text-underline-offset: .15em;
+}
 .content a { color: var(--color-brand); text-underline-offset: .15em; }
 .section-label { font-weight: 650; font-size: .83rem; letter-spacing: .09em; text-transform: uppercase; }
 .brand-copy h2 { font-size: clamp(3rem, 5.2vw, 5.4rem); line-height: .98; letter-spacing: -.07em; margin: 16px 0 0; font-weight: 550; }
@@ -56,11 +83,14 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
   padding: 0;
   min-height: 100svh;
 }
+.app-shell .shell-rail { background: var(--color-brand); }
 .app-shell .brand {
   position: sticky;
   top: 0;
-  align-self: start;
-  min-height: 100svh;
+  flex: none;
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
   border-radius: 0;
   padding: 28px 16px;
   justify-content: flex-start;
@@ -140,7 +170,9 @@ section[aria-labelledby="account-security"] code { overflow-wrap: anywhere; }
 .app-shell [aria-invalid=true]:is(input, select) { border-color: var(--color-error); outline: 1px solid var(--color-error); }
 .app-shell [hidden] { display: none !important; }
 @media (max-width: 700px) {
-  .app-shell .brand { position: static; min-height: 0; padding: 12px 14px; gap: 8px; }
+  .app-shell .brand { position: static; height: auto; padding: 12px 14px; gap: 8px; }
+  .app-shell { display: flex; flex-direction: column; }
+  .app-shell .shell-body { flex: 1; }
   .app-nav { display: flex; flex-wrap: wrap; }
   .app-shell .content { padding: 24px 16px; }
 }

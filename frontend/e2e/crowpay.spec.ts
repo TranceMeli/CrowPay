@@ -45,6 +45,14 @@ async function bearer(request: APIRequestContext, username: string) {
 
 test('registers, verifies, changes, and recovers a password in the browser', async ({ page }) => {
   await page.goto('/')
+  const footer = page.getByRole('contentinfo').getByRole('navigation', { name: 'Footer navigation' })
+  for (const width of [1440, 768, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(footer.getByRole('link', { name: 'Legal notice' })).toBeVisible()
+    await expect(footer.getByRole('link', { name: 'Cookie settings' })).toHaveAttribute('href', '/privacy.html#cookies')
+    expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await page.getByLabel('Username', { exact: true }).fill('BrowserSecurity')
   await page.getByLabel('Email address').fill('BrowserSecurity@example.test')
@@ -401,6 +409,17 @@ test('reviews a merchant, pays a request once, and blocks the buyer', async ({ b
     await expect(comparison).toContainText('€32.00')
     await expect(comparison.getByText('€5.00', { exact: true })).toBeVisible()
     await expect(operator.getByRole('list', { name: 'Ledger entries' }).getByRole('listitem').first()).toBeVisible()
+    for (const width of [1440, 768]) {
+      await operator.setViewportSize({ width, height: 640 })
+      const footer = operator.getByRole('contentinfo')
+      await footer.scrollIntoViewIfNeeded()
+      await expect(footer.getByRole('link', { name: 'Privacy notice' })).toBeInViewport()
+      await expect(operator.getByRole('button', { name: 'Sign out' })).toBeInViewport()
+      expect(await operator.locator('.shell-rail').evaluate((rail) =>
+        Math.abs(rail.getBoundingClientRect().bottom - rail.parentElement!.getBoundingClientRect().bottom),
+      )).toBeLessThan(1)
+    }
+    await operator.setViewportSize(operatorViewport)
     expect((await (await request.get(api + '/wallet', { headers: buyerAuth })).json()).balance).toBe('37.00')
     const requestsPath = api + '/merchant-payment-requests'
     const issueRequest = async (description: string, amount: number) => {

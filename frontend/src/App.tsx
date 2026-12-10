@@ -11,7 +11,8 @@ import MerchantPaymentRequests from './MerchantPaymentRequests'
 import Administration from './Administration'
 import { AccountAccess, AccountSecurity, type AccessView } from './AccountAccess'
 import { euros, type PaymentReceipt } from './paymentDisplay'
-import { AccountPrivacy, PrivacyLink } from './Privacy'
+import { AccountPrivacy } from './Privacy'
+import AppFooter from './AppFooter'
 import CustomerBank from './CustomerBank'
 import CustomerActivity from './CustomerActivity'
 
@@ -236,6 +237,7 @@ function App() {
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 3) : []
 
   return <div className={profile ? 'shell app-shell' : 'shell'}>
+    <div className="shell-rail">
     <aside className="brand">
       <div className="wordmark">
         <span className="wordmark-icon" aria-hidden="true">
@@ -271,6 +273,8 @@ function App() {
         </button>
       </> : <div className="brand-copy"><h2>Your CrowPay account</h2></div>}
     </aside>
+    </div>
+    <div className="shell-body">
     <main ref={appContent} tabIndex={-1} className="content" aria-label="Your account">
       {profile ? <div className="panel">
         <section hidden={page !== 'wallet'} aria-labelledby="wallet-title">
@@ -373,7 +377,6 @@ function App() {
         <MerchantCheckout shops={profile.shops} merchantBalances={profile.merchantBalances} wallet={profile.wallet}
           busy={busy} setBusy={setBusy} onReceipt={showReceipt}
           updateBalances={balances => setProfile(current => current && { ...current, ...balances })} />
-        <p><PrivacyLink /></p>
         </section>
         {page === 'merchant' && <Suspense fallback={<p role="status">Loading merchant area…</p>}>
           <MerchantArea role={profile.role} onMembershipLoaded={updateMerchantRequests} />
@@ -438,8 +441,9 @@ function App() {
           <button type="button" className="text-button" disabled={busy} onClick={() => openAccess('recover')}>Forgot password?</button>
         </div>
       </form>}
-      <footer className="privacy-footer"><PrivacyLink /></footer>
     </main>
+    <AppFooter />
+    </div>
   </div>
 }
 

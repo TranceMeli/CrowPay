@@ -18,7 +18,7 @@ The [customer banking workflow](docs/crowpay.md#mvp-customer-banking) simulates 
 
 ## Preview
 
-![CrowPay customer dashboard showing the personal wallet, Loop Meadow credit, recent activity, and open payment requests](docs/screenshots/mvp-acceptance-wallet.png)
+![CrowPay customer dashboard with the personal wallet, Loop Meadow credit, a full-height sidebar, and the footer](docs/screenshots/crowpay-preview.png)
 
 ## Quickstart
 
@@ -539,3 +539,9 @@ The documentation index now maps each reader goal to its tutorial, how-to guide,
 ### 63. Keep local workspace files out of Git
 
 The root ignore rules cover local environment files, IDE metadata, logs, test reports, and saved Playwright sessions across the repository. Environment templates remain visible. The rules also exclude the root `Query.sql` scratch file because the local setup guide already covers creation of the development database. Git checks verified that the rules exclude local artifacts while keeping source files, migrations, lockfiles, and documentation assets visible. [Local setup](docs/how-to/run-locally.md)
+
+### 64. Extend the sidebar and add a shared footer
+
+The desktop sidebar background extends to the end of long pages, while the navigation remains visible during scrolling. On mobile, the navigation sits above the content. The login and signed-in routes share a footer with privacy, cookie, legal notice, demo use, documentation, and project support links.
+
+The frontend build, ESLint, and both regular Edge scenarios passed. The browser checks covered footer visibility at 320, 768, and 1440 px, and the full-height sidebar on long pages at desktop and tablet widths. All four local footer destinations were opened in Edge, and the README preview was refreshed from the running demo.

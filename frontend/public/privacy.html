@@ -26,12 +26,12 @@
       <li><strong>Security and administration.</strong> CrowPay records sign-in outcomes with derived address and username keys, and records administrative actions for rate limiting and audit.</li>
     </ul>
 
-    <h2>Cookies</h2>
+    <h2 id="cookies">Cookie settings</h2>
     <ul>
       <li><code>XSRF-TOKEN</code> is a session cookie used to protect authentication requests.</li>
       <li><code>payflow_refresh</code> restores your signed-in session. It is an HttpOnly cookie and expires at the end of the session's seven-day lifetime. Signing out clears it.</li>
     </ul>
-    <p>The local app uses these cookies for account access. It has no analytics or marketing trackers.</p>
+    <p>CrowPay uses these cookies for account access. There are no optional analytics or marketing cookies to configure. To end your session, sign out in CrowPay. You can also clear CrowPay cookies in your browser's site settings.</p>
 
     <h2>Storage and access</h2>
     <p>The local PostgreSQL database stores account, payment, and audit records. The optional local mail profile stores recovery messages on the host. Expiry of a cookie or code does not erase the associated server records. Resetting the isolated demo replaces its database and restores the sample records.</p>
