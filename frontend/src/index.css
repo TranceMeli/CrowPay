@@ -1,0 +1,25 @@
+:root {
+  --color-brand: #153f3a;
+  --color-primary: #184a3f;
+  --color-accent: #c8efac;
+  --color-background: #f5f7f3;
+  --color-surface: #ffffff;
+  --color-text: #142f2b;
+  --color-muted: #4d6157;
+  --color-line: #d3ded5;
+  --color-soft: #ecf4e7;
+  --color-error: #952e23;
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --motion-fast: 160ms;
+  font-family: 'Segoe UI', sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 290px; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }

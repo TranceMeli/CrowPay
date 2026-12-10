@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy and cookies | CrowPay</title>
+  <style>
+    body { margin: 0; background: #f5f7f3; color: #142f2b; font: 1rem/1.6 "Segoe UI", sans-serif; }
+    main { max-width: 46rem; margin: auto; padding: 2rem 1.25rem 3rem; }
+    h1, h2 { line-height: 1.2; }
+    h2 { margin-top: 2rem; }
+    a { color: #153f3a; text-underline-offset: .15em; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="./">CrowPay</a>
+    <h1>Privacy and cookies</h1>
+    <p>CrowPay is a local learning project for simulated payments. Use fictional account details and test data.</p>
+
+    <h2>Data and purposes</h2>
+    <ul>
+      <li><strong>Accounts and sessions.</strong> CrowPay uses your username, email address, password hash, account ID, role, and verification state to provide account access and protect sign-in.</li>
+      <li><strong>Simulated payments.</strong> Wallet balances, transfers, merchant details, vouchers, and payment requests are stored to operate the demo and display its history. A transfer or request can show account or payment details to the other party.</li>
+      <li><strong>Security and administration.</strong> CrowPay records sign-in outcomes with derived address and username keys, and records administrative actions for rate limiting and audit.</li>
+    </ul>
+
+    <h2>Cookies</h2>
+    <ul>
+      <li><code>XSRF-TOKEN</code> is a session cookie used to protect authentication requests.</li>
+      <li><code>payflow_refresh</code> restores your signed-in session. It is an HttpOnly cookie and expires at the end of the session's seven-day lifetime. Signing out clears it.</li>
+    </ul>
+    <p>The local app uses these cookies for account access. It has no analytics or marketing trackers.</p>
+
+    <h2>Storage and access</h2>
+    <p>The local PostgreSQL database stores account, payment, and audit records. The optional local mail profile stores recovery messages on the host. Expiry of a cookie or code does not erase the associated server records. Resetting the isolated demo replaces its database and restores the sample records.</p>
+
+    <h2>Your data</h2>
+    <p>Under <strong>Account</strong>, you can download a JSON copy of the account fields shown in your profile. The file covers the profile fields listed beside the download button. For a full access request, correction, erasure, restriction, portability, or objection, contact the person operating your CrowPay instance. You may also contact the relevant data protection authority. See <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng">GDPR Articles 15–22 and 77</a> for these rights.</p>
+
+    <h2>Local instance contact</h2>
+    <p>Use the contact details provided by the person who gave you access to this local instance. A public deployment needs its own controller details, contact channel, and privacy notice for its actual processing.</p>
+  </main>
+</body>
+</html>

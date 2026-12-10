@@ -1,0 +1,19 @@
+# Local environment and IDE settings
+.env
+.env.*
+!.env.example
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Local logs and generated test artifacts
+logs/
+*.log
+coverage/
+test-results/
+playwright-report/
+/frontend/playwright/.auth/
+
+# Local database setup scratch file
+/Query.sql

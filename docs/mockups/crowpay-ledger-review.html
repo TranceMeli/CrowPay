@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrowPay · Ledger reconciliation mockups</title>
+<style>
+:root{color-scheme:light;--green:#153f3a;--ink:#172e28;--muted:#4e6258;--line:#d5dfd6;--mint:#c8efac;--soft:#eef5e9;--warn:#794c13;--warning:#fcf1da}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}h1,h2,p,dl,dd{margin:0}button{font:inherit;cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #347451;outline-offset:3px}button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;color:var(--green);background:white;font-weight:650}button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}[hidden]{display:none!important}.layout{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}.rail{background:#102f29;color:white;padding:28px 20px}.brand{font-size:1.75rem;font-weight:720;letter-spacing:-.05em}.rail p{margin-top:24px;padding:10px 12px;border-radius:8px;background:var(--mint);color:var(--ink);font-weight:650}.workspace{width:min(100%,1120px);padding:clamp(16px,4vw,48px);margin-inline:auto;min-width:0}.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:24px}.toolbar p{flex-basis:100%;font-size:.875rem;color:var(--muted)}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;letter-spacing:-.055em}h2{font-size:1.2rem;line-height:1.25}header p,.muted{color:var(--muted)}header p{margin-top:8px}main section{margin-top:20px}.panel,.metrics>div{background:white;border:1px solid var(--line);border-radius:16px;padding:16px}.metrics,.equation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metrics dd,.equation dd{font-size:clamp(1.25rem,3vw,2rem);font-weight:720;overflow-wrap:anywhere;letter-spacing:-.04em}.metrics dt,.equation dt{color:var(--muted);font-size:.875rem}.status{border-radius:8px;padding:12px 16px;background:var(--soft);margin-top:16px}.status.warning,.equation .warning{background:var(--warning);color:var(--warn)}.panel-head,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.panel-head{margin-bottom:12px}.rows,.entries{list-style:none;padding:0;margin:0}.row,.entries li{border-top:1px solid var(--line);padding:12px 0}.row small,.entries small{display:block;color:var(--muted)}.chip{font-size:.8rem;border-radius:999px;background:var(--soft);padding:4px 9px;font-weight:650}.chip.warning{background:var(--warning);color:var(--warn)}.equation{margin:16px 0}.equation>div{background:var(--soft);border-radius:8px;padding:12px}.entries li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.entries code{overflow-wrap:anywhere}.subline{margin-top:8px;color:var(--muted)}
+@media(max-width:720px){.layout{display:block}.rail{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}.rail p{margin:0}.toolbar{margin-bottom:16px}.metrics,.equation{grid-template-columns:1fr}}
+</style>
+<body>
+<div class="layout">
+<aside class="rail"><div class="brand">CrowPay</div><p>Administration</p></aside>
+<main class="workspace">
+  <nav class="toolbar" aria-label="Prototype views">
+    <p>Interactive mockup · Sample data</p>
+    <button type="button" data-view="clean" aria-pressed="false">Clean report</button>
+    <button type="button" data-view="difference" aria-pressed="true">Discrepancy</button>
+    <button type="button" data-view="detail" aria-pressed="false">Booking details</button>
+  </nav>
+  <header><h1>Ledger reconciliation</h1><p>Compare saved balances with the sum of ledger credits and debits.</p></header>
+  <section id="report" aria-label="Reconciliation report">
+    <dl class="metrics">
+      <div><dt>Balances checked</dt><dd>9</dd></div>
+      <div><dt>Matching balances</dt><dd id="matches">8</dd></div>
+      <div><dt>Discrepancies</dt><dd id="count">1</dd></div>
+    </dl>
+    <p class="status warning" id="status" role="status">One balance needs review. No balances were changed.</p>
+    <section class="panel" aria-labelledby="results-title">
+      <div class="panel-head"><h2 id="results-title">Balances</h2><button id="issues" type="button" aria-pressed="false">Discrepancies only</button></div>
+      <ul class="rows" id="rows">
+        <li class="row"><span><strong>Alex</strong><small>Personal wallet</small></span><strong>€75.00</strong><span id="alex-state" class="chip warning">€5.00 difference</span><button type="button" data-view="detail">Inspect Alex</button></li>
+        <li class="row matches"><span><strong>Loop Meadow</strong><small>Company wallet</small></span><strong>€30.00</strong><span class="chip">Matches</span></li>
+        <li class="row matches"><span><strong>Alex / Loop Meadow</strong><small>Merchant credit</small></span><strong>€0.00</strong><span class="chip">Matches</span></li>
+      </ul>
+      <p id="empty" class="muted" hidden>No discrepancies found.</p>
+      <p id="sample-count" class="subline">Showing 3 sample rows</p>
+    </section>
+  </section>
+  <section class="panel" id="detail" hidden aria-labelledby="detail-title">
+    <div class="panel-head"><h2 id="detail-title" tabindex="-1">Alex · Personal wallet</h2><button type="button" id="back">Back to balances</button></div>
+    <p class="muted">Saved balance minus calculated balance equals the difference.</p>
+    <dl class="equation">
+      <div><dt>Saved balance</dt><dd>€75.00</dd></div>
+      <div><dt>Calculated from ledger</dt><dd id="calculated">€70.00</dd></div>
+      <div id="difference-cell" class="warning"><dt>Difference</dt><dd id="difference">€5.00</dd></div>
+    </dl>
+    <h2>Ledger entries</h2>
+    <ul class="entries">
+      <li><div><strong>Merchant payment</strong><small>8 Dec 2026 · 14:31 UTC</small><code>demo-posting-payment</code></div><strong>−€5.00</strong></li>
+      <li><div><strong>Bank deposit</strong><small>8 Dec 2026 · 14:20 UTC</small><code>demo-posting-deposit</code></div><strong id="deposit">+€75.00</strong></li>
+    </ul>
+  </section>
+</main>
+</div>
+<script>
+const byId = id => document.getElementById(id)
+let hasDiscrepancy = true
+let issuesOnly = false
+function updateReport() {
+  byId('matches').textContent = hasDiscrepancy ? '8' : '9'
+  byId('count').textContent = hasDiscrepancy ? '1' : '0'
+  byId('status').classList.toggle('warning', hasDiscrepancy)
+  byId('status').textContent = hasDiscrepancy ? 'One balance needs review. No balances were changed.' : 'All stored balances match the ledger.'
+  byId('alex-state').classList.toggle('warning', hasDiscrepancy)
+  byId('alex-state').textContent = hasDiscrepancy ? '€5.00 difference' : 'Matches'
+  byId('rows').firstElementChild.hidden = issuesOnly && !hasDiscrepancy
+  document.querySelectorAll('.matches').forEach(row => { row.hidden = issuesOnly })
+  byId('empty').hidden = !issuesOnly || hasDiscrepancy
+  byId('sample-count').hidden = issuesOnly
+  byId('calculated').textContent = hasDiscrepancy ? '€70.00' : '€75.00'
+  byId('difference').textContent = hasDiscrepancy ? '€5.00' : '€0.00'
+  byId('difference-cell').classList.toggle('warning', hasDiscrepancy)
+  byId('deposit').textContent = hasDiscrepancy ? '+€75.00' : '+€80.00'
+}
+function selectView(view) {
+  if (view !== 'detail') hasDiscrepancy = view === 'difference'
+  const detail = view === 'detail'
+  byId('report').hidden = detail
+  byId('detail').hidden = !detail
+  document.querySelectorAll('.toolbar [data-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view))
+  })
+  updateReport()
+  if (detail) byId('detail-title').focus()
+}
+document.querySelectorAll('[data-view]').forEach(button => {
+  button.addEventListener('click', () => selectView(button.dataset.view))
+})
+byId('back').addEventListener('click', () => {
+  selectView(hasDiscrepancy ? 'difference' : 'clean')
+  document.querySelector('.toolbar [aria-pressed="true"]').focus()
+})
+byId('issues').addEventListener('click', () => {
+  issuesOnly = !issuesOnly
+  byId('issues').setAttribute('aria-pressed', String(issuesOnly))
+  updateReport()
+})
+</script>
+</body>
+</html>

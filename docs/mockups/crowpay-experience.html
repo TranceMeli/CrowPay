@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrowPay · Interface proposals</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f1;--surface:#fff;--forest:#153f3a;--deep:#102f29;--ink:#172e28;--muted:#4e6258;--line:#d3ded5;--mint:#c8efac;--soft:#ecf4e7;--danger:#8d2924;--error:#fff0ee;--shadow:0 12px 30px #173a2910;--r:16px;--motion:160ms}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}h1,h2,h3,p,dl,dd,figure{margin:0}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.08;letter-spacing:-.06em}h2{font-size:1.25rem;line-height:1.25;letter-spacing:-.025em}h3{font-size:1rem}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.65}a{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #347451;outline-offset:3px}.rail :focus-visible{outline-color:var(--mint)}[hidden]{display:none!important}.layout{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}.rail{background:var(--deep);color:#e2eee3;padding:32px 20px;display:flex;flex-direction:column;gap:40px}.brand{display:flex;align-items:center;gap:12px;color:white;font-size:1.75rem;font-weight:700;letter-spacing:-.06em}.brand-icon{display:grid;place-items:center;background:var(--mint);color:var(--deep);width:38px;height:38px;flex:none;border-radius:50%}.brand-icon svg{width:20px;height:20px;fill:currentColor}nav{display:grid;gap:4px}nav button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:0;border-radius:8px;background:transparent;color:inherit;padding:10px 12px;min-height:44px;font-weight:560}nav button:hover{background:#ffffff16}nav button[aria-current]{background:var(--mint);color:var(--deep);font-weight:700}.identity{margin-top:auto;border-top:1px solid #ffffff37;padding-top:16px;font-size:.875rem}.identity strong{display:block;color:white}.workspace{width:min(100%,1300px);padding:clamp(20px,4vw,56px);margin-inline:auto;min-width:0}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:.875rem;color:var(--muted)}.mode{font-size:.8125rem;font-weight:700;color:var(--forest);background:var(--soft);border:1px solid var(--line);padding:4px 10px;border-radius:999px}.heading{margin-block:0 24px}.heading p{color:var(--muted);max-width:62ch;margin-top:8px}.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.block{display:grid;gap:16px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:clamp(16px,2.4vw,24px);min-width:0}.hero{background:var(--forest);color:#fff;box-shadow:var(--shadow);border-color:transparent}.hero p,.hero small{color:#dbe9df}.big{font-size:clamp(2.5rem,5vw,4.35rem);font-weight:680;letter-spacing:-.07em;line-height:1.05;margin-block:8px}.money{font-size:1.6rem;letter-spacing:-.04em;font-weight:700}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--forest);font-weight:650;transition:background var(--motion) ease,transform var(--motion) ease}.btn:hover:not(:disabled){background:var(--soft)}.btn:active:not(:disabled){transform:translateY(1px)}.primary{background:var(--forest);border-color:var(--forest);color:white}.primary:hover:not(:disabled){background:var(--deep)}.hero .primary{background:var(--mint);border-color:var(--mint);color:var(--deep)}.hero .primary:hover:not(:disabled){background:#b4e696}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.card .muted,small{color:var(--muted)}.hero .muted{color:#dbe9df}.description,form label{display:block;margin-top:8px}.rows{margin:12px 0 0;padding:0;list-style:none}.rows li,.pairs>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.rows small,.pairs small{display:block}.pairs{margin-top:16px}.pairs dt{color:var(--muted)}.pairs dd{min-width:0;text-align:right;font-weight:650;overflow-wrap:anywhere}.pairs .total{font-weight:700;font-size:1.2rem}.merchant-card{background:#edf5e6;border-color:#ccdcca}.merchant-card:nth-child(2){background:#e8f1ef;border-color:#cddfdb}.card-list{display:grid;gap:8px;margin-top:16px}.store{padding:12px;border:1px solid var(--line);border-radius:12px}.store>div{display:flex;justify-content:space-between;gap:8px}.form-grid{display:grid;gap:16px;margin-top:16px}label,legend{font-weight:650}input:not([type=radio]),select{display:block;width:100%;min-height:44px;margin-top:6px;border:1px solid #879f91;border-radius:8px;padding:8px 12px;color:var(--ink);background:white}fieldset{min-width:0;border:0;padding:0;margin:0}.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.choice{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.choice:has(input:checked){background:var(--mint);border-color:var(--forest)}.choice:has(input:focus-visible){outline:2px solid var(--forest);outline-offset:3px}.choice input{accent-color:var(--forest);margin:0}.callout{border-radius:8px;background:var(--soft);color:var(--forest);padding:12px;margin-top:12px}.error{background:var(--error);color:var(--danger)}.code{display:block;overflow-wrap:anywhere;user-select:all;line-height:1.5;font-size:clamp(1rem,2.8vw,1.4rem);font-weight:700;letter-spacing:.02em}.bank{box-shadow:var(--shadow);background:var(--deep);color:white}.bank .muted,.bank .pairs dt{color:#c1dfc8}.bank .pairs>div{border-color:#ffffff30}.steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;padding:0;list-style:none}.steps li{font-size:.875rem;color:var(--muted);padding:4px 8px;border-radius:8px}.steps [aria-current]{background:var(--soft);color:var(--forest);font-weight:700}.skip{position:absolute;left:8px;top:-200px;z-index:2;background:white;padding:8px}.skip:focus{top:8px}.foot{margin-top:24px;color:var(--muted);font-size:.875rem}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:850px){.layout{grid-template-columns:195px minmax(0,1fr)}.grid{grid-template-columns:1fr}.payout-reference{display:contents}.payout-layout .bank{order:-1}.rail{padding-inline:12px}}@media(max-width:620px){.layout{display:block}.rail{padding:16px;gap:12px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav button{justify-content:center;text-align:center;padding:6px}.identity{display:none}.topline{margin-bottom:20px}.workspace{padding:16px}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.pairs>div,.rows li{gap:6px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+<aside class="rail">
+  <div class="brand"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 640 512" aria-hidden="true"><path d="M456.5 0c-48.6 0-88 39.4-88 88l0 36-355.2 266.4C-.8 401-3.7 421 6.9 435.2s30.6 17 44.8 6.4l76.8-57.6 131.3 0 46.6 113.1 1 2.2c5.7 10.7 18.8 15.5 30.3 10.8s17.3-17.3 13.9-29l-.8-2.3-39.1-94.9 40.9 0c1.1 0 2.2 0 3.2 0l46.6 113.2 1 2.2c5.7 10.7 18.8 15.5 30.3 10.8s17.3-17.3 13.9-29l-.8-2.3-42-102C485.3 354.1 544.5 280 544.5 192l0-72 80.5-20.1c8.6-2.1 13.8-10.8 11.6-19.4-7.1-28.5-32.7-48.5-62.1-48.5l-50.1 0C508.2 12.5 483.8 0 456.5 0zm0 64a24 24 0 1 1 0 48 24 24 0 1 1 0-48z"></path></svg></span>CrowPay</div>
+  <nav aria-label="Mockup screens">
+    <button type="button" data-go="wallet" aria-current="page">Wallet</button>
+    <button type="button" data-go="voucher">Get a voucher</button>
+    <button type="button" data-go="payment">Payment review</button>
+    <button type="button" data-go="merchant">Merchant payouts</button>
+  </nav>
+  <p class="identity"><strong>Demo account</strong>Simulated EUR</p>
+</aside>
+<main id="main" class="workspace" tabindex="-1">
+  <div class="topline"><span id="context">Personal account</span><span class="mode">Interactive mockup</span></div>
+
+  <section id="wallet" data-screen aria-labelledby="wallet-title">
+    <header class="heading"><h1 id="wallet-title" tabindex="-1">Your wallet</h1><p>Personal and merchant balances are shown separately.</p></header>
+    <div class="grid">
+      <div class="block">
+        <article class="card hero"><h2>Personal wallet</h2><p id="personal-balance" class="big">€75.00</p><p>Available for transfers and payments</p><div class="actions"><button type="button" class="btn primary" data-go="voucher">Get a voucher</button></div></article>
+        <article class="card"><h2>Recent activity</h2><ul class="rows" id="activity"><li><div><strong>Wallet top-up</strong><small>Yesterday · Voucher</small></div><strong>+€75.00</strong></li><li><div><strong>Loop Meadow credit</strong><small>Yesterday · Merchant voucher</small></div><strong>+€25.00</strong></li></ul></article>
+      </div>
+      <div class="block">
+        <article class="card"><h2>Merchant balances</h2><div class="card-list">
+          <div class="store merchant-card"><div><strong>Loop Meadow</strong><strong id="loop-balance">€25.00</strong></div><small>Available at Loop Meadow</small></div>
+          <div class="store merchant-card"><div><strong>Pixel Harbor</strong><strong>€10.00</strong></div><small>Available at Pixel Harbor</small></div>
+        </div></article>
+        <article class="card"><h2>Payment requests</h2><p class="description muted" id="wallet-request">Loop Meadow · €30.00 due</p><div class="actions"><button type="button" class="btn" data-go="payment">View request</button></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="voucher" data-screen hidden aria-labelledby="voucher-title">
+    <header class="heading"><h1 id="voucher-title" tabindex="-1">Get a voucher</h1><p>Choose where the credit goes and how much to add.</p></header>
+    <div class="grid">
+      <div class="card">
+        <form id="voucher-form" class="form-grid">
+          <div><label for="destination">Voucher destination</label><select id="destination"><option value="personal">CrowPay personal wallet</option><option value="merchant">Loop Meadow</option></select></div>
+          <fieldset><legend>Voucher amount</legend><div class="choices">
+            <label class="choice"><input type="radio" name="amount" value="10" checked>€10</label>
+            <label class="choice"><input type="radio" name="amount" value="25">€25</label>
+            <label class="choice"><input type="radio" name="amount" value="50">€50</label>
+            <label class="choice"><input type="radio" name="amount" value="100">€100</label>
+          </div></fieldset>
+          <div><button type="submit" class="btn primary" id="buy-button">Simulate purchase</button></div>
+        </form>
+        <div id="voucher-result" hidden>
+          <h2 tabindex="-1">Voucher ready</h2><p id="voucher-summary" class="description muted"></p>
+          <div class="callout"><strong>Voucher code</strong><code id="voucher-code" class="code">CrowPayMock-Voucher-000000000001</code></div>
+          <div class="actions"><button type="button" id="copy-code" class="btn primary">Copy code</button><button type="button" class="btn" id="open-redeem">Use code</button></div>
+          <p id="copy-message" class="description muted" role="status"></p>
+        </div>
+        <form id="redeem-form" class="form-grid" hidden><h2 tabindex="-1">Redeem voucher</h2><div><label for="redeem-code">Voucher code</label><input id="redeem-code" required autocomplete="off"></div><div><button type="submit" class="btn primary">Redeem voucher</button></div><p id="redeem-error" class="callout error" role="alert" hidden></p></form>
+        <div id="voucher-done" hidden><h2 tabindex="-1">Voucher redeemed</h2><p id="voucher-receipt" class="description"></p><div class="actions"><button type="button" class="btn primary" data-go="wallet">View wallet</button><button type="button" class="btn" id="new-voucher">Get another voucher</button></div></div>
+      </div>
+      <aside class="card"><h2>Voucher summary</h2><dl class="pairs"><div><dt>Destination</dt><dd id="destination-preview">Personal wallet</dd></div><div><dt>Credit</dt><dd id="voucher-preview">€10.00</dd></div><div><dt>Validity</dt><dd>30 days</dd></div></dl><p class="muted">Credit is added when you redeem the code.</p></aside>
+    </div>
+  </section>
+
+  <section id="payment" data-screen hidden aria-labelledby="payment-title">
+    <header class="heading"><h1 id="payment-title" tabindex="-1">Review payment</h1><p>Loop Meadow monthly pass</p></header>
+    <div class="grid">
+      <article class="card">
+        <div id="review"><h2>Loop Meadow</h2><dl class="pairs"><div><dt>Loop Meadow credit</dt><dd id="payment-credit">€25.00</dd></div><div><dt>Personal wallet</dt><dd id="payment-personal">€5.00</dd></div><div class="total"><dt>Total</dt><dd>€30.00</dd></div></dl>
+        <p class="muted">Your Loop Meadow credit is used first.</p>
+        <div class="actions"><button id="pay" type="button" class="btn primary">Pay €30.00</button><button type="button" class="btn" data-go="wallet">Back to wallet</button></div></div>
+        <div id="payment-done" hidden><h2 tabindex="-1">Payment complete</h2><p class="description"><strong>€30.00</strong> paid to Loop Meadow.</p><div class="actions"><button type="button" class="btn primary" data-go="wallet">View wallet</button></div></div>
+      </article>
+      <aside class="card"><h2>Personal balance after payment</h2><p class="money" id="payment-after">€70.00</p><p class="muted">Available for future transfers and payments</p></aside>
+    </div>
+  </section>
+
+  <section id="merchant" data-screen hidden aria-labelledby="merchant-title">
+    <header class="heading"><h1 id="merchant-title" tabindex="-1">Merchant payouts</h1><p>Loop Meadow · Company wallet</p></header>
+    <div class="grid payout-layout">
+      <div class="card block">
+        <h2>Simulated payout account</h2>
+        <ol class="steps"><li id="step-details" aria-current="step">Account details</li><li id="step-verify">Verification</li><li id="step-payout">Payout</li></ol>
+        <form id="bank-form" class="form-grid"><div><label for="holder">Account holder</label><input id="holder" required autocomplete="off"></div><div><label for="iban">Demo IBAN</label><input id="iban" required autocomplete="off" spellcheck="false"></div><p class="muted">Use the name and IBAN on the demo card.</p><p id="bank-error" class="callout error" role="alert" hidden>Check the account holder and IBAN against the demo card.</p><div><button type="submit" class="btn primary">Generate test code</button></div></form>
+        <form id="verify-form" class="form-grid" hidden><p class="callout">Test verification code <strong>8f23a910</strong></p><div><label for="verify-code">Verification code</label><input id="verify-code" required maxlength="8" autocomplete="off"></div><p id="verify-error" class="callout error" role="alert" hidden>The code does not match. Enter the test code shown above.</p><div><button type="submit" class="btn primary">Verify account</button></div></form>
+        <form id="payout-form" class="form-grid" hidden><p role="status">Demo account verified.</p><div><label for="payout-amount">Payout amount (EUR)</label><input id="payout-amount" required inputmode="decimal" placeholder="0.00"></div><p id="payout-error" class="callout error" role="alert" hidden></p><div><button type="submit" class="btn primary">Simulate payout</button></div></form>
+        <p id="payout-result" class="callout" role="status" hidden></p>
+      </div>
+      <div class="block payout-reference">
+        <article class="card bank"><h2>CrowPay Demo Bank</h2><p class="muted">Fictional business account</p><dl class="pairs"><div><dt>Account holder</dt><dd>CrowPay Demo Merchant</dd></div><div><dt>Demo IBAN</dt><dd><code>DE00 0000 0000 0000 0000 00</code></dd></div></dl></article>
+        <article class="card"><h2>Company wallet</h2><p class="money" id="company-balance">€30.00</p><dl class="pairs"><div><dt>Payment turnover</dt><dd id="turnover">€30.00</dd></div></dl></article>
+      </div>
+    </div>
+  </section>
+  <footer class="foot">Local prototype · Sample data resets when the page reloads.</footer>
+</main>
+</div>
+<script>
+const byId = id => document.getElementById(id)
+const show = (id, visible) => { byId(id).hidden = !visible }
+const text = (id, value) => { byId(id).textContent = value }
+const amountLabel = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+const eur = cents => amountLabel.format(cents / 100)
+const state = { personal: 7500, loop: 2500, company: 3000, turnover: 3000, paid: false, voucher: null }
+function balances() {
+  text('personal-balance', eur(state.personal))
+  text('loop-balance', eur(state.loop))
+  text('company-balance', eur(state.company))
+  text('turnover', eur(state.turnover))
+}
+function paymentPreview() {
+  const credit = Math.min(state.loop, 3000)
+  text('payment-credit', eur(credit))
+  text('payment-personal', eur(3000 - credit))
+  if (!state.paid) text('payment-after', eur(state.personal - (3000 - credit)))
+  return credit
+}
+function openScreen(name) {
+  for (const screen of document.querySelectorAll('[data-screen]')) screen.hidden = screen.id !== name
+  for (const button of document.querySelectorAll('nav [data-go]')) {
+    if (button.dataset.go === name) button.setAttribute('aria-current', 'page')
+    else button.removeAttribute('aria-current')
+  }
+  text('context', name === 'merchant' ? 'Merchant account' : 'Personal account')
+  if (name === 'payment') paymentPreview()
+  byId(name + '-title').focus()
+}
+document.addEventListener('click', event => {
+  const trigger = event.target.closest('[data-go]')
+  if (trigger) openScreen(trigger.dataset.go)
+})
+function voucherSelection() {
+  return { destination: byId('destination').value, amount: Number(new FormData(byId('voucher-form')).get('amount')) * 100 }
+}
+function voucherSummary() {
+  const selection = voucherSelection()
+  text('destination-preview', selection.destination === 'personal' ? 'Personal wallet' : 'Loop Meadow')
+  text('voucher-preview', eur(selection.amount))
+}
+byId('voucher-form').addEventListener('change', voucherSummary)
+byId('voucher-form').addEventListener('submit', event => {
+  event.preventDefault()
+  const selection = voucherSelection()
+  const button = byId('buy-button')
+  button.disabled = true
+  button.textContent = 'Creating voucher…'
+  window.setTimeout(() => {
+    state.voucher = selection
+    text('voucher-summary', eur(selection.amount) + ' · ' + (selection.destination === 'personal' ? 'Personal wallet' : 'Loop Meadow'))
+    show('voucher-form', false)
+    show('voucher-result', true)
+    byId('voucher-result').querySelector('h2').focus()
+    button.textContent = 'Simulate purchase'
+    button.disabled = false
+  }, 350)
+})
+byId('copy-code').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(byId('voucher-code').textContent)
+    text('copy-message', 'Code copied.')
+  } catch {
+    text('copy-message', 'Select the code to copy it manually.')
+  }
+})
+byId('open-redeem').addEventListener('click', () => {
+  show('voucher-result', false)
+  show('redeem-form', true)
+  byId('redeem-code').value = byId('voucher-code').textContent
+  byId('redeem-code').focus()
+})
+byId('redeem-form').addEventListener('submit', event => {
+  event.preventDefault()
+  if (!state.voucher || byId('redeem-code').value.trim() !== byId('voucher-code').textContent) {
+    text('redeem-error', 'Enter the code shown on the voucher.')
+    show('redeem-error', true)
+    return
+  }
+  const { amount, destination } = state.voucher
+  if (destination === 'personal') state.personal += amount
+  else state.loop += amount
+  state.voucher = null
+  balances()
+  text('voucher-receipt', eur(amount) + ' added to ' + (destination === 'personal' ? 'your personal wallet.' : 'Loop Meadow credit.'))
+  show('redeem-form', false)
+  show('redeem-error', false)
+  show('voucher-done', true)
+  byId('voucher-done').querySelector('h2').focus()
+})
+byId('new-voucher').addEventListener('click', () => {
+  text('copy-message', '')
+  show('voucher-done', false)
+  show('voucher-form', true)
+  byId('destination').focus()
+})
+byId('pay').addEventListener('click', () => {
+  if (state.paid) return
+  const credit = paymentPreview()
+  state.loop -= credit
+  state.personal -= 3000 - credit
+  state.company += 3000
+  state.turnover += 3000
+  state.paid = true
+  balances()
+  text('wallet-request', 'Loop Meadow · €30.00 paid')
+  text('payment-after', eur(state.personal))
+  show('review', false)
+  show('payment-done', true)
+  byId('payment-done').querySelector('h2').focus()
+})
+function advance(form, next, step) {
+  show(form, false)
+  show(next, true)
+  for (const item of document.querySelectorAll('.steps li')) item.removeAttribute('aria-current')
+  byId(step).setAttribute('aria-current', 'step')
+  byId(next).querySelector('input').focus()
+}
+byId('bank-form').addEventListener('submit', event => {
+  event.preventDefault()
+  const valid = byId('holder').value.trim().toLowerCase() === 'crowpay demo merchant' &&
+    byId('iban').value.replace(/\s/g, '').toUpperCase() === 'DE00000000000000000000'
+  show('bank-error', !valid)
+  byId('iban').setAttribute('aria-invalid', String(!valid))
+  if (valid) advance('bank-form', 'verify-form', 'step-verify')
+  else byId('iban').focus()
+})
+byId('verify-form').addEventListener('submit', event => {
+  event.preventDefault()
+  const valid = byId('verify-code').value.trim().toLowerCase() === '8f23a910'
+  show('verify-error', !valid)
+  byId('verify-code').setAttribute('aria-invalid', String(!valid))
+  if (valid) advance('verify-form', 'payout-form', 'step-payout')
+  else byId('verify-code').focus()
+})
+byId('payout-form').addEventListener('submit', event => {
+  event.preventDefault()
+  const value = byId('payout-amount').value.trim().replace(',', '.')
+  const cents = /^\d{1,8}(?:\.\d{1,2})?$/.test(value) ? Math.round(Number(value) * 100) : 0
+  if (cents <= 0 || cents > state.company) {
+    text('payout-error', 'Enter a positive amount up to ' + eur(state.company) + '.')
+    show('payout-error', true)
+    return
+  }
+  state.company -= cents
+  balances()
+  show('payout-error', false)
+  text('payout-result', eur(cents) + ' paid out to the demo account.')
+  show('payout-result', true)
+  byId('payout-amount').value = ''
+})
+</script>
+</body>
+</html>

@@ -1,0 +1,648 @@
+openapi: 3.0.3
+info:
+  title: CrowPay API
+  version: 1.0.0
+  description: Local simulated EUR payments. Refresh credentials stay in an HttpOnly cookie.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+paths:
+  /auth/csrf:
+    get:
+      operationId: "getCsrf"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Csrf"}}}}
+      security: []
+      description: "Sets the CSRF cookie and returns its matching header name and token."
+  /auth/register:
+    post:
+      operationId: "register"
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"type":"object","properties":{"payflowId":{"type":"string","format":"uuid"}},"required":["payflowId"]}}}}
+        '400': {"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflict or unavailable funds","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      security: []
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Register"}}}}
+  /auth/login:
+    post:
+      operationId: "login"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Token"}}},"headers":{"Set-Cookie":{"description":"Updates the HttpOnly refresh cookie.","schema":{"type":"string"}}}}
+        '400': {"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Authentication failed","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '429': {"description":"Too many attempts","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"description":"Seconds until another login is allowed.","schema":{"type":"integer"}}}}
+      security: [{ csrfCookie: [], csrfHeader: [] }]
+      description: "Send the CSRF cookie and matching header from GET /auth/csrf."
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Login"}}}}
+  /auth/refresh:
+    post:
+      operationId: "refresh"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Token"}}},"headers":{"Set-Cookie":{"description":"Updates the HttpOnly refresh cookie.","schema":{"type":"string"}}}}
+        '401': {"description":"Authentication failed","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+      security: [{ refreshCookie: [], csrfCookie: [], csrfHeader: [] }]
+      description: "Send the CSRF cookie and matching header from GET /auth/csrf."
+  /auth/logout:
+    post:
+      operationId: "logout"
+      responses:
+        '204': {"description":"Completed","headers":{"Set-Cookie":{"description":"Updates the HttpOnly refresh cookie.","schema":{"type":"string"}}}}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+      security: [{ csrfCookie: [], csrfHeader: [] }]
+      description: "Send the CSRF cookie and matching header from GET /auth/csrf."
+  /auth/password:
+    post:
+      operationId: "changePassword"
+      responses:
+        '204': {"description":"Completed","headers":{"Set-Cookie":{"description":"Updates the HttpOnly refresh cookie.","schema":{"type":"string"}}}}
+        '400': {"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Authentication failed","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+      security: [{ bearer: [], csrfCookie: [], csrfHeader: [] }]
+      description: "Revokes existing sessions."
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"currentPassword":{"type":"string"},"newPassword":{"type":"string"}},"required":["currentPassword","newPassword"]}}}}
+  /auth/password-reset/request:
+    post:
+      operationId: "requestPasswordReset"
+      responses:
+        '202': {"description":"Accepted"}
+        '400': {"description":"Invalid request"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable"}
+      security: [{ csrfCookie: [], csrfHeader: [] }]
+      description: "Local mail simulation only. Send the CSRF cookie and matching header."
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"email":{"type":"string"}},"required":["email"]}}}}
+  /auth/password-reset/confirm:
+    post:
+      operationId: "confirmPasswordReset"
+      responses:
+        '204': {"description":"Completed"}
+        '400': {"description":"Invalid request"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable"}
+      security: [{ csrfCookie: [], csrfHeader: [] }]
+      description: "Local mail simulation only. Send the CSRF cookie and matching header."
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"code":{"type":"string"},"newPassword":{"type":"string"}},"required":["code","newPassword"]}}}}
+  /auth/email-verification/request:
+    post:
+      operationId: "requestVerification"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"recipient":{"type":"string"},"code":{"type":"string"}},"required":["recipient","code"]}}}}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+        '409': {"description":"Conflict or unavailable funds","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      description: "Local mail simulation only."
+  /auth/email-verification/confirm:
+    post:
+      operationId: "confirmVerification"
+      responses:
+        '204': {"description":"Completed"}
+        '400': {"description":"Invalid request","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+      description: "Local mail simulation only."
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"code":{"type":"string"}},"required":["code"]}}}}
+  /users/me:
+    get:
+      operationId: "getAccount"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Account"}}}}
+        '401': {"description":"Authentication failed"}
+  /wallet:
+    get:
+      operationId: "getWallet"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Wallet"}}}}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+  /wallet/activity:
+    get:
+      operationId: listCustomerActivity
+      description: Returns up to 25 of the caller's personal transactions per page. Dates include both selected days in UTC.
+      parameters:
+        - {name: kind, in: query, schema: {type: string, enum: [TRANSFER, PAYMENT, VOUCHER, BANK, ADMIN_CREDIT]}}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {"description":"Personal activity page","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerActivityPage"}}}}
+        '400': {"description":"Invalid activity filters"}
+        '401': {"description":"Authentication failed"}
+  /wallet/bank-account:
+    get:
+      operationId: getCustomerBankAccount
+      description: Returns the fictional account status and the latest 25 bank transactions for the caller.
+      responses:
+        '200': {"description":"Demo account","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerBankAccount"}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"An active personal wallet is required"}
+  /wallet/bank-account/verification:
+    post:
+      operationId: startCustomerBankVerification
+      responses:
+        '201': {"description":"Demo verification code","content":{"application/json":{"schema":{"type":"object","required":["code"],"properties":{"code":{"type":"string"}}}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"An active personal wallet is required"}
+        '409': {"description":"Account already verified"}
+  /wallet/bank-account/confirmation:
+    post:
+      operationId: confirmCustomerBankAccount
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["code"],"properties":{"code":{"type":"string","pattern":"^[A-Za-z0-9_-]{32}$"}}}}}}
+      responses:
+        '204': {"description":"Account verified"}
+        '400': {"description":"Invalid input"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"An active personal wallet is required"}
+        '409': {"description":"Invalid, expired, or used code"}
+  /wallet/bank-account/transactions:
+    post:
+      operationId: createCustomerBankTransaction
+      description: Books a simulated transfer between the verified fictional account and the personal wallet.
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","kind","amount"],"properties":{"requestId":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["DEPOSIT","WITHDRAWAL"]},"amount":{"type":"string"}}}}}}
+      responses:
+        '200': {"description":"Ledger receipt","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerBankTransaction"}}}}
+        '400': {"description":"Invalid input"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"An active personal wallet is required"}
+        '409': {"description":"Verification required, insufficient funds, or conflicting request ID"}
+  /vouchers/simulated-purchases:
+    post:
+      operationId: simulateVoucherPurchase
+      description: "Creates a 30-day, single-use voucher for a customer with a personal wallet. The response reveals the code once. Balances change only on redemption."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, kind]
+              properties:
+                amount: {type: integer, enum: [10, 25, 50, 100]}
+                kind: {type: string, enum: [TOP_UP, MERCHANT]}
+                merchantId: {type: string, format: uuid}
+      responses:
+        '201': {"description":"Voucher created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Voucher"}}}}
+        '400': {"description":"Unsupported amount or invalid voucher destination"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"An active personal wallet is required"}
+        '409': {"description":"The selected merchant is unavailable"}
+  /vouchers/redeem:
+    post:
+      operationId: "redeemVoucher"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/VoucherBalance"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '409': {"description":"Conflict or unavailable funds"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"code":{"type":"string"}},"required":["code"]}}}}
+  /vouchers/merchant-balances:
+    get:
+      operationId: "merchantBalances"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/MerchantBalance"}}}}}
+        '401': {"description":"Authentication failed"}
+  /payments/p2p/recipient:
+    get:
+      operationId: "findRecipient"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Recipient"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+      parameters: [{"name":"query","in":"query","required":true,"schema":{"type":"string"}}]
+  /payments/p2p:
+    get:
+      operationId: "peerHistory"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/TransferHistory"}}}}}
+        '401': {"description":"Authentication failed"}
+    post:
+      operationId: "sendMoney"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Transfer"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+        '409': {"description":"Conflict or unavailable funds"}
+        '422': {"description":"Payment limit exceeded"}
+      parameters: [{"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"recipientId":{"type":"string","format":"uuid"},"amount":{"oneOf":[{"type":"number"},{"type":"string","pattern":"^[0-9]+(?:\\.[0-9]{1,2})?$"}]}},"required":["recipientId","amount"]}}}}
+  /payments/merchant/shops:
+    get:
+      operationId: "listShops"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Shop"}}}}}
+        '401': {"description":"Authentication failed"}
+  /payments/merchant/history:
+    get:
+      operationId: "merchantHistory"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/MerchantHistory"}}}}}
+        '401': {"description":"Authentication failed"}
+  /payments/merchant:
+    post:
+      operationId: "merchantPayment"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MerchantReceipt"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+        '409': {"description":"Conflict or unavailable funds"}
+        '422': {"description":"Payment limit exceeded"}
+      parameters: [{"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"merchantId":{"type":"string","format":"uuid"},"amount":{"oneOf":[{"type":"number"},{"type":"string","pattern":"^[0-9]+(?:\\.[0-9]{1,2})?$"}]}},"required":["merchantId","amount"]}}}}
+  /merchant-payment-requests:
+    post:
+      operationId: "createPaymentRequest"
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"}},"required":["id"]}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"customerId":{"type":"string","format":"uuid"},"amount":{"oneOf":[{"type":"number"},{"type":"string","pattern":"^[0-9]+(?:\\.[0-9]{1,2})?$"}]},"description":{"type":"string"}},"required":["customerId","amount","description"]}}}}
+  /merchant-payment-requests/me:
+    get:
+      operationId: "paymentInbox"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/PaymentRequest"}}}}}
+        '401': {"description":"Authentication failed"}
+  /merchant-payment-requests/sent:
+    get:
+      operationId: "sentPaymentRequests"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/SentRequest"}}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+  /merchant-payment-requests/{id}/confirm:
+    post:
+      operationId: "confirmPaymentRequest"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MerchantReceipt"}}}}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+        '409': {"description":"Conflict or unavailable funds"}
+        '422': {"description":"Payment limit exceeded"}
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+  /merchant-payment-requests/{id}/cancel:
+    post:
+      operationId: cancelPaymentRequest
+      description: Cancels a pending request for the caller's merchant. Repeating cancellation is safe.
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      responses:
+        '204': {"description":"Request cancelled"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Approved merchant owner or manager required"}
+        '404': {"description":"Request not found for the caller's merchant"}
+        '409': {"description":"Request already completed","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /merchants:
+    post:
+      operationId: "registerMerchant"
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Merchant"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '409': {"description":"Conflict or unavailable funds"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}}}
+  /merchants/me:
+    get:
+      operationId: "getMerchant"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Merchant"}}}}
+        '401': {"description":"Authentication failed"}
+        '404': {"description":"Resource unavailable"}
+  /merchants/me/overview:
+    get:
+      operationId: "getMerchantOverview"
+      description: "Company wallet balance and all-time completed payment turnover for an approved, unblocked merchant's owner or manager."
+      responses:
+        '200':
+          description: "Company wallet and turnover"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [balance, turnover, currency]
+                properties:
+                  balance: {type: string}
+                  turnover: {type: string}
+                  currency: {type: string, enum: [EUR]}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Merchant overview is unavailable for this account"}
+  /merchants/me/transactions:
+    get:
+      operationId: listMerchantTransactions
+      description: Returns company payment receipts and simulated payouts, newest first, for approved merchant owners and managers. Date filters include both calendar dates in UTC.
+      parameters:
+        - {name: kind, in: query, schema: {type: string, enum: [PAYMENT, PAYOUT]}}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {"description":"A page of up to 25 transactions","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MerchantTransactionPage"}}}}
+        '400': {"description":"Invalid filters"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Approved merchant owner or manager access required"}
+  /merchants/me/payout-account:
+    get:
+      operationId: getMerchantPayoutAccount
+      description: Returns the fictional payout account and verification status for an approved merchant owner.
+      responses:
+        '200': {"description":"Demo account","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MerchantPayoutAccount"}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Approved merchant ownership is required"}
+  /merchants/me/payout-account/verification:
+    post:
+      operationId: startMerchantPayoutVerification
+      description: Checks the fictional card details and issues a simulated verification code which expires after ten minutes.
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["accountHolder","iban"],"properties":{"accountHolder":{"type":"string","maxLength":80},"iban":{"type":"string","maxLength":40}}}}}}
+      responses:
+        '201': {"description":"Demo verification code","content":{"application/json":{"schema":{"type":"object","required":["code"],"properties":{"code":{"type":"string","pattern":"^[0-9a-f]{8}$"}}}}}}
+        '400': {"description":"Missing or incorrect demo bank card details"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Approved merchant ownership is required"}
+        '409': {"description":"The account is already verified"}
+  /merchants/me/payout-account/confirmation:
+    post:
+      operationId: confirmMerchantPayoutAccount
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["code"],"properties":{"code":{"type":"string","pattern":"^[0-9a-f]{8}$"}}}}}}
+      responses:
+        '200': {"description":"Verified demo account","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MerchantPayoutAccount"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Approved merchant ownership is required"}
+        '409': {"description":"The code was incorrect, expired, or already used"}
+  /merchants/me/payouts:
+    post:
+      operationId: createMerchantPayout
+      description: Debits the company wallet in a simulated payout. Reuse the same request ID and amount when retrying.
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","amount"],"properties":{"requestId":{"type":"string","format":"uuid"},"amount":{"type":"string","pattern":"^[0-9]{1,17}(?:\\.[0-9]{1,2})?$"}}}}}}
+      responses:
+        '200': {"description":"Simulated payout receipt","content":{"application/json":{"schema":{"$ref":"#/components/schemas/MerchantPayoutReceipt"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Approved merchant ownership is required"}
+        '409': {"description":"Verification required, insufficient funds, or conflicting request ID"}
+  /admin/merchants/pending:
+    get:
+      operationId: "listPendingMerchants"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}},"required":["id","name","createdAt"]}}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+  /admin/merchants/{id}/approve:
+    post:
+      operationId: "approveMerchant"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["APPROVED","REJECTED"]},"reviewedAt":{"type":"string","format":"date-time"}},"required":["id","status","reviewedAt"]}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflict or unavailable funds","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+  /admin/merchants/{id}/reject:
+    post:
+      operationId: "rejectMerchant"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["APPROVED","REJECTED"]},"reviewedAt":{"type":"string","format":"date-time"}},"required":["id","status","reviewedAt"]}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflict or unavailable funds","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+  /admin/manual-credits/recipient:
+    get:
+      operationId: findManualCreditRecipient
+      parameters: [{name: query, in: query, required: true, schema: {type: string, maxLength: 50}}]
+      responses:
+        '200': {"description":"Eligible personal wallet owner","content":{"application/json":{"schema":{"type":"object","required":["recipientId","username"],"properties":{"recipientId":{"type":"string","format":"uuid"},"username":{"type":"string"}}}}}}
+        '400': {"description":"Invalid query"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Administrator access required"}
+        '404': {"description":"Eligible recipient not found"}
+  /admin/manual-credits:
+    post:
+      operationId: createManualCredit
+      description: Credits simulated funds to a personal wallet and records the administrator and reason. Matching request retries return the original receipt.
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","recipientId","amount","reason"],"properties":{"requestId":{"type":"string","format":"uuid"},"recipientId":{"type":"string","format":"uuid"},"amount":{"type":"string"},"reason":{"type":"string","maxLength":160}}}}}}
+      responses:
+        '200': {"description":"Credit receipt","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ManualCreditReceipt"}}}}
+        '400': {"description":"Invalid input"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Administrator access required"}
+        '404': {"description":"Eligible recipient not found"}
+        '409': {"description":"Request ID already in use for different details"}
+  /admin/ledger-reconciliation:
+    get:
+      operationId: reconcileLedger
+      description: Compares personal wallets, company wallets, and merchant credit with the ledger without changing balances.
+      parameters:
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: discrepanciesOnly, in: query, schema: {type: boolean, default: false}}
+      responses:
+        '200': {"description":"Reconciliation report","content":{"application/json":{"schema":{"$ref":"#/components/schemas/LedgerReconciliationReport"}}}}
+        '400': {"description":"Invalid offset"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Administrator access required"}
+  /admin/ledger-reconciliation/{kind}/{id}:
+    get:
+      operationId: getReconciliationDetail
+      parameters:
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [PERSONAL, COMPANY, MERCHANT_CREDIT]}}
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {"description":"Balance and ledger entries","content":{"application/json":{"schema":{"$ref":"#/components/schemas/LedgerReconciliationDetail"}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Administrator access required"}
+        '404': {"description":"Balance not found"}
+  /admin/overview/{section}:
+    get:
+      operationId: "adminOverview"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","additionalProperties":true}}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+      parameters: [{"name":"section","in":"path","required":true,"schema":{"type":"string","enum":["USERS","MERCHANTS","VOUCHERS","TRANSACTIONS","AUDIT"]}},{"name":"offset","in":"query","required":false,"schema":{"type":"integer","minimum":0}}]
+  /admin/users/{id}/blocked:
+    put:
+      operationId: "blockusers"
+      responses:
+        '204': {"description":"Completed"}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable"}
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"blocked":{"type":"boolean"}},"required":["blocked"]}}}}
+  /admin/merchants/{id}/blocked:
+    put:
+      operationId: "blockmerchants"
+      responses:
+        '204': {"description":"Completed"}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '404': {"description":"Resource unavailable"}
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"blocked":{"type":"boolean"}},"required":["blocked"]}}}}
+  /admin/payment-limits:
+    get:
+      operationId: "getLimits"
+      responses:
+        '200': {"description":"Success","content":{"application/json":{"schema":{"type":"object","properties":{"P2P":{"$ref":"#/components/schemas/Limits"},"MERCHANT":{"$ref":"#/components/schemas/Limits"}},"required":["P2P","MERCHANT"]}}}}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+  /admin/payment-limits/{kind}:
+    put:
+      operationId: "setLimits"
+      responses:
+        '204': {"description":"Completed"}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+      parameters: [{"name":"kind","in":"path","required":true,"schema":{"type":"string","enum":["P2P","MERCHANT"]}}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"single":{"oneOf":[{"type":"number"},{"type":"string","pattern":"^[0-9]+(?:\\.[0-9]{1,2})?$"}]},"daily":{"oneOf":[{"type":"number"},{"type":"string","pattern":"^[0-9]+(?:\\.[0-9]{1,2})?$"}]},"monthly":{"oneOf":[{"type":"number"},{"type":"string","pattern":"^[0-9]+(?:\\.[0-9]{1,2})?$"}]}},"required":["single","daily","monthly"]}}}}
+  /admin/vouchers:
+    post:
+      operationId: "issueVouchers"
+      responses:
+        '201': {"description":"Created","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Voucher"}}}}}
+        '400': {"description":"Invalid request"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '409': {"description":"Conflict or unavailable funds"}
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"type":"integer","enum":[10,25,50,100]},"quantity":{"type":"integer","minimum":1,"maximum":50},"validDays":{"type":"integer","minimum":1,"maximum":365},"kind":{"type":"string","enum":["TOP_UP","MERCHANT"]},"merchantId":{"type":"string","format":"uuid","nullable":true}},"required":["amount","quantity","validDays"]}}}}
+  /admin/vouchers/{id}/block:
+    post:
+      operationId: "blockVoucher"
+      responses:
+        '204': {"description":"Completed"}
+        '401': {"description":"Authentication failed"}
+        '403': {"description":"Access denied or CSRF proof invalid"}
+        '409': {"description":"Conflict or unavailable funds"}
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}]
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    refreshCookie: { type: apiKey, in: cookie, name: payflow_refresh, description: HttpOnly refresh credential }
+    csrfCookie: { type: apiKey, in: cookie, name: XSRF-TOKEN }
+    csrfHeader: { type: apiKey, in: header, name: X-XSRF-TOKEN }
+  schemas:
+    Account: {"type":"object","properties":{"username":{"type":"string"},"email":{"type":"string"},"payflowId":{"type":"string","format":"uuid"},"role":{"type":"string","enum":["USER","ADMIN"]},"emailVerified":{"type":"boolean"}},"required":["username","email","payflowId","role","emailVerified"]}
+    Register: {"type":"object","properties":{"username":{"type":"string","minLength":3,"maxLength":50},"email":{"type":"string","format":"email"},"password":{"type":"string","format":"password","minLength":15,"maxLength":128}},"required":["username","email","password"]}
+    Login: {"type":"object","properties":{"username":{"type":"string"},"password":{"type":"string","format":"password"}},"required":["username","password"]}
+    Token: {"type":"object","properties":{"accessToken":{"type":"string"},"tokenType":{"type":"string","enum":["Bearer"]},"expiresIn":{"type":"integer"}},"required":["accessToken","tokenType","expiresIn"]}
+    Csrf: {"type":"object","properties":{"headerName":{"type":"string"},"token":{"type":"string"}},"required":["headerName","token"]}
+    Wallet: {"type":"object","properties":{"currency":{"type":"string","enum":["EUR"]},"balance":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"}},"required":["currency","balance"]}
+    CustomerActivityEntry:
+      type: object
+      required: [kind, reference, createdAt, amount, direction, counterparty, description, merchantCredit, walletAmount, walletPostingId, restrictedPostingId]
+      properties:
+        kind: {type: string, enum: [TRANSFER, PAYMENT, VOUCHER, BANK, ADMIN_CREDIT]}
+        reference: {type: string, format: uuid}
+        createdAt: {type: string, format: date-time}
+        amount: {type: string}
+        direction: {type: string, enum: [INCOMING, OUTGOING]}
+        counterparty: {type: string}
+        description: {type: string, nullable: true}
+        merchantCredit: {type: string, nullable: true}
+        walletAmount: {type: string, nullable: true}
+        walletPostingId: {type: string, format: uuid, nullable: true}
+        restrictedPostingId: {type: string, format: uuid, nullable: true}
+    CustomerActivityPage:
+      type: object
+      required: [entries, page, hasMore]
+      properties:
+        entries: {type: array, items: {$ref: '#/components/schemas/CustomerActivityEntry'}}
+        page: {type: integer, minimum: 0}
+        hasMore: {type: boolean}
+    CustomerBankAccount: {"type":"object","required":["name","verified","transactions"],"properties":{"name":{"type":"string"},"verified":{"type":"boolean"},"transactions":{"type":"array","items":{"$ref":"#/components/schemas/CustomerBankTransaction"}}}}
+    CustomerBankTransaction: {"type":"object","required":["postingId","kind","amount","currency","createdAt"],"properties":{"postingId":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["DEPOSIT","WITHDRAWAL"]},"amount":{"type":"string"},"currency":{"type":"string","enum":["EUR"]},"createdAt":{"type":"string","format":"date-time"}}}
+    Recipient: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"username":{"type":"string"}},"required":["id","username"]}
+    MerchantBalance: {"type":"object","properties":{"merchantId":{"type":"string","format":"uuid"},"merchantName":{"type":"string"},"balance":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"currency":{"type":"string","enum":["EUR"]}},"required":["merchantId","merchantName","balance","currency"]}
+    Transfer: {"type":"object","properties":{"postingId":{"type":"string","format":"uuid"},"recipientId":{"type":"string","format":"uuid"},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"currency":{"type":"string","enum":["EUR"]},"createdAt":{"type":"string","format":"date-time"}},"required":["postingId","recipientId","amount","currency","createdAt"]}
+    TransferHistory: {"type":"object","properties":{"postingId":{"type":"string","format":"uuid"},"direction":{"type":"string","enum":["INCOMING","OUTGOING"]},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"currency":{"type":"string","enum":["EUR"]},"createdAt":{"type":"string","format":"date-time"},"counterpartyName":{"type":"string"},"counterpartyId":{"type":"string","format":"uuid"}},"required":["postingId","direction","amount","currency","createdAt","counterpartyName","counterpartyId"]}
+    Shop: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}
+    Merchant: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"status":{"type":"string","enum":["PENDING","APPROVED","REJECTED"]},"role":{"type":"string","enum":["OWNER","MANAGER","EMPLOYEE"]}},"required":["id","name","status","role"]}
+    MerchantTransaction:
+      type: object
+      required: [kind, reference, createdAt, amount, counterparty, description, walletPostingId, restrictedPostingId]
+      properties:
+        kind: {type: string, enum: [PAYMENT, PAYOUT]}
+        reference: {type: string, format: uuid}
+        createdAt: {type: string, format: date-time}
+        amount: {type: string}
+        counterparty: {type: string}
+        description: {type: string, nullable: true}
+        walletPostingId: {type: string, nullable: true, format: uuid}
+        restrictedPostingId: {type: string, nullable: true, format: uuid}
+    MerchantTransactionPage:
+      type: object
+      required: [entries, page, hasMore]
+      properties:
+        entries: {type: array, items: {$ref: '#/components/schemas/MerchantTransaction'}}
+        page: {type: integer, minimum: 0}
+        hasMore: {type: boolean}
+    MerchantPayoutAccount: {"type":"object","required":["name","accountHolder","iban","verified"],"properties":{"name":{"type":"string"},"accountHolder":{"type":"string"},"iban":{"type":"string"},"verified":{"type":"boolean"}}}
+    MerchantPayoutReceipt: {"type":"object","required":["postingId","amount","currency"],"properties":{"postingId":{"type":"string","format":"uuid"},"amount":{"type":"string"},"currency":{"type":"string","enum":["EUR"]}}}
+    MerchantReceipt: {"type":"object","properties":{"paymentId":{"type":"string","format":"uuid"},"merchantId":{"type":"string","format":"uuid"},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"merchantCredit":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"walletAmount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"currency":{"type":"string","enum":["EUR"]}},"required":["paymentId","merchantId","amount","merchantCredit","walletAmount","currency"]}
+    MerchantHistory: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"direction":{"type":"string","enum":["PURCHASE","SALE"]},"counterparty":{"type":"string"},"description":{"type":"string","nullable":true},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"merchantCredit":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"createdAt":{"type":"string","format":"date-time"}},"required":["id","direction","counterparty","description","amount","merchantCredit","createdAt"]}
+    PaymentRequestStatus: {type: string, enum: [PENDING, COMPLETED, CANCELLED]}
+    PaymentRequest: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"merchantId":{"type":"string","format":"uuid"},"merchantName":{"type":"string"},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"description":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"paid":{"type":"boolean"},"status":{"$ref":"#/components/schemas/PaymentRequestStatus"},"cancelledAt":{"nullable":true,"type":"string","format":"date-time"}},"required":["id","merchantId","merchantName","amount","description","createdAt","paid","status","cancelledAt"]}
+    SentRequest: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"customerName":{"type":"string"},"description":{"type":"string"},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"createdAt":{"type":"string","format":"date-time"},"paidAt":{"type":"string","format":"date-time","nullable":true},"status":{"$ref":"#/components/schemas/PaymentRequestStatus"},"cancelledAt":{"nullable":true,"type":"string","format":"date-time"}},"required":["id","customerName","description","amount","createdAt","paidAt","status","cancelledAt"]}
+    VoucherBalance: {"type":"object","properties":{"postingId":{"type":"string","format":"uuid"},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"currency":{"type":"string","enum":["EUR"]},"merchantName":{"type":"string","nullable":true}},"required":["postingId","amount","currency","merchantName"]}
+    Voucher: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"amount":{"type":"string","pattern":"^[0-9]+\\.[0-9]{2}$"},"expiresAt":{"type":"string","format":"date-time"},"kind":{"type":"string","enum":["TOP_UP","MERCHANT"]},"merchantId":{"type":"string","format":"uuid","nullable":true}},"required":["id","code","amount","expiresAt","kind","merchantId"]}
+    ManualCreditReceipt:
+      type: object
+      required: [recipientId, username, postingId, amount, reason, currency]
+      properties:
+        recipientId: {type: string, format: uuid}
+        username: {type: string}
+        postingId: {type: string, format: uuid}
+        amount: {type: string}
+        reason: {type: string}
+        currency: {type: string, enum: [EUR]}
+    ReconciledBalance:
+      type: object
+      required: [id, accountId, kind, label, stored, calculated, difference, mismatch]
+      properties:
+        id: {type: string, format: uuid}
+        accountId: {type: string, format: uuid, nullable: true}
+        kind: {type: string, enum: [PERSONAL, COMPANY, MERCHANT_CREDIT]}
+        label: {type: string}
+        stored: {type: string}
+        calculated: {type: string, nullable: true}
+        difference: {type: string, nullable: true}
+        mismatch: {type: boolean}
+    LedgerReconciliationReport:
+      type: object
+      required: [checked, discrepancies, balances, hasMore]
+      properties:
+        checked: {type: integer}
+        discrepancies: {type: integer}
+        balances: {type: array, items: {$ref: '#/components/schemas/ReconciledBalance'}}
+        hasMore: {type: boolean}
+    LedgerReconciliationDetail:
+      type: object
+      required: [balance, entries, hasMore]
+      properties:
+        balance: {$ref: '#/components/schemas/ReconciledBalance'}
+        hasMore: {type: boolean}
+        entries:
+          type: array
+          items:
+            type: object
+            required: [reference, side, amount, createdAt]
+            properties:
+              reference: {type: string, format: uuid}
+              side: {type: string, enum: [DEBIT, CREDIT]}
+              amount: {type: string}
+              createdAt: {type: string, format: date-time}
+    Limits: {"type":"object","properties":{"single":{"type":"number"},"daily":{"type":"number"},"monthly":{"type":"number"}},"required":["single","daily","monthly"]}
+    Error: {"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"}},"required":["code","message"]}
