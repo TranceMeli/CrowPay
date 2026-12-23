@@ -48,6 +48,6 @@ Run `./mvnw.cmd package` from `backend/backend` to build the Spring Boot JAR. Th
 | API returns HTTP 401 | Sign in again or obtain a fresh access token. A backend restart invalidates tokens signed with the previous startup key. |
 | An address is already in use | Check port 5178 or 8082 for development, or 5188 or 8083 for the demo. Stop the process using the intended port before retrying. |
 | Demo reset fails while the database is in use | Stop the demo backend and disconnect any database clients from `crowpay_demo`, then retry. |
-| A verification or recovery code is unavailable | Enable the `local-mail` profile for local simulation. Recovery messages are written to the [local mailbox](../../README.md#10-recover-a-password-through-the-simulated-mailbox). |
+| A verification or recovery code is unavailable | Enable the `local-mail` profile for local simulation. Recovery messages are written to the [local mailbox](../../README.full.md#10-recover-a-password-through-the-simulated-mailbox). |
 
 Inspect the terminal output of the Spring Boot and Vite processes for startup errors.

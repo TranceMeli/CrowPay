@@ -39,7 +39,7 @@ Both actions update the ledger and balance in the same transaction. The account 
 ## Project resources
 
 - [Contribution and documentation maintenance guide](../CONTRIBUTING.md)
-- [Changelog](../CHANGELOG.md) and [development history](../README.md#how-the-project-took-shape)
+- [Changelog](../CHANGELOG.md) and [development history](../README.full.md#how-the-project-took-shape)
 - [Test results and reproduction steps](../test.md)
 - [Interactive design mockups](mockups/crowpay-experience.html)
 - [MIT License](../LICENSE)

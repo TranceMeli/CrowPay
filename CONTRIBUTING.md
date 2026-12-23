@@ -24,6 +24,6 @@ See the [test guide](test.md) for a dedicated test database and recorded results
 - Give each page one purpose. Use tutorials for guided learning, how-to guides for tasks, reference for lookup, and explanation for design decisions.
 - Keep the authoritative fact in one place. Link to it from other pages. Maintain route definitions and response schemas in [OpenAPI](docs/openapi.yaml).
 - Record the owner and last verification date on maintained guide pages. The CrowPay project maintainer owns the documentation review. Advance the verification date after checking the relevant commands, links, or application behavior.
-- Add completed milestones to the [README development history](README.md#how-the-project-took-shape) and user-visible changes to the [changelog](CHANGELOG.md). Keep unreleased work under **Unreleased**. When publishing a release, use its version and date and preserve the preceding release notes.
+- Add completed milestones to the [README development history](README.full.md#how-the-project-took-shape) and user-visible changes to the [changelog](CHANGELOG.md). Keep unreleased work under **Unreleased**. When publishing a release, use its version and date and preserve the preceding release notes.
 - Review operating instructions quarterly. Archive superseded version-specific guidance and label it with the version it applies to.
 - During review, check relative links, screenshots, command examples, and changed API operations. Automated link checks, API diffs, and stale-page alerts are future work.

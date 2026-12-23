@@ -2,7 +2,7 @@
 
 <!-- Owner: CrowPay project maintainer | Last verified: 2026-12-10 -->
 
-This file records user-visible and developer-facing changes. The [development history](README.md#how-the-project-took-shape) records the implementation milestones and verification.
+This file records user-visible and developer-facing changes. The [development history](README.full.md#how-the-project-took-shape) records the implementation milestones and verification.
 
 ## [Unreleased]
 
