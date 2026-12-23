@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "pretest": "node -e \"require('node:fs').mkdirSync('playwright-report',{recursive:true})\"",
+    "test": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=playwright-report/unit.xml tests/*.test.mjs",
+    "test:quality": "playwright test --config quality.config.ts",
     "api:types": "npm exec --yes --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 -- openapi-typescript ../docs/openapi.yaml -o src/services/api.generated.ts",
     "test:e2e": "playwright test",
     "preview": "vite preview"
@@ -23,6 +26,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.6",

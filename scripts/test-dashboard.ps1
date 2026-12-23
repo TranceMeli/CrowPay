@@ -3,6 +3,8 @@ param([switch]$Pages, [ValidateSet('success','failure')][string]$Checks)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $groups = [ordered]@{
+    Unit = 'frontend/playwright-report/unit.xml'
+    Quality = 'frontend/playwright-report/quality.xml'
     Backend = 'backend/backend/target/surefire-reports/TEST-*.xml'
     Browser = 'frontend/playwright-report/regression.xml'
     Acceptance = 'frontend/playwright-report/acceptance.xml'
@@ -13,13 +15,23 @@ $results = foreach ($group in $groups.Keys) {
         $report = New-Object System.Xml.XmlDocument
         $report.XmlResolver = $null
         $report.Load($file.FullName)
+        $failedBefore = @()
+        if (Test-Path "$($file.FullName).first") {
+            $first = New-Object System.Xml.XmlDocument
+            $first.XmlResolver = $null
+            $first.Load("$($file.FullName).first")
+            $failedBefore = @($first.SelectNodes('//testcase[failure or error]') | ForEach-Object { $_.GetAttribute('name') })
+        }
         foreach ($case in $report.SelectNodes('//testcase')) {
             $problem = $case.SelectSingleNode('failure|error|skipped')
             $status = if (!$problem) { 'Passed' } elseif ($problem.LocalName -eq 'skipped') { 'Skipped' } else { 'Failed' }
             $detail = if ($problem -and !$Pages) { $problem.GetAttribute('message') } else { '' }
+            if (!$problem -and $failedBefore -contains $case.GetAttribute('name')) { $status = 'Flaky' }
+            $suite = $case.ParentNode.GetAttribute('name').Replace('com.example.backend.', '')
+            if ($group -eq 'Quality') { $suite = $case.ParentNode.GetAttribute('hostname') }
             [ordered]@{
                 group = $group
-                suite = $case.ParentNode.GetAttribute('name').Replace('com.example.backend.', '')
+                suite = $suite
                 name = $case.GetAttribute('name').Replace(' @mvp-acceptance', '')
                 status = $status
                 detail = $detail.Substring(0, [Math]::Min(1000, $detail.Length))
@@ -33,6 +45,7 @@ $results = foreach ($group in $groups.Keys) {
 $json = ConvertTo-Json -InputObject @($results) -Compress
 $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'test-dashboard.html') -Raw -Encoding UTF8
 $output = Join-Path $root 'test-dashboard.html'
+$env:CROWPAY_REPORT_MODE = if ($Pages) { $Checks } else { 'local' }
 if ($Pages) {
     if (!$Checks -or $env:GITHUB_RUN_ID -notmatch '^\d+$' -or $env:GITHUB_SHA -notmatch '^[a-f0-9]{40}$') {
         throw 'Pages requires the check status, run ID and commit SHA.'
@@ -44,11 +57,11 @@ if ($Pages) {
         Copy-Item -LiteralPath (Join-Path $root "docs/screenshots/mvp-acceptance-$view.png") -Destination $gallery.FullName
     }
     $repo = 'https://github.com/TranceMeli/CrowPay'
-    $summary = "Checks: $Checks · <a href=""$repo/actions/runs/$env:GITHUB_RUN_ID"">Run $env:GITHUB_RUN_ID</a> · Commit $($env:GITHUB_SHA.Substring(0,7)) · UTC"
     $template = $template.Replace('href="test.md"', "href=""$repo/blob/$env:GITHUB_SHA/test.md""")
-    $template = $template.Replace('Local report snapshot · Times shown in local time', $summary)
     $output = Join-Path $site 'index.html'
 }
-$html = $template.Replace('/*RESULTS*/[]', $json.Replace('<', '\u003c'))
+$metadata = $json | node (Join-Path $PSScriptRoot 'quality-gates.mjs')
+if ($LASTEXITCODE) { throw 'Could not evaluate quality gates.' }
+$html = $template.Replace('/*RESULTS*/[]', $json.Replace('<', '\u003c')).Replace('/*REPORT*/{}', $metadata.Replace('<', '\u003c'))
 [IO.File]::WriteAllText($output, $html, [Text.UTF8Encoding]::new($false))
 Write-Output "Dashboard with $(@($results).Count) test cases written to $output"

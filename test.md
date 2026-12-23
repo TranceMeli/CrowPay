@@ -4,17 +4,31 @@ This document records backend integration tests, browser scenarios, and local sm
 
 ## GitHub Actions and Pages
 
-The [workflow](.github/workflows/tests.yml) runs on pushes and pull requests to main and supports manual runs. It uses Java 21, Node.js 24, PostgreSQL 18 and Playwright Chromium on Ubuntu. Each browser suite creates its own database. The database password belongs only to the temporary service.
+The [workflow](.github/workflows/tests.yml) runs on pushes and pull requests to main and supports manual runs. It uses Java 21, Node.js 24 and PostgreSQL 18 on Ubuntu. Each end-to-end suite creates its own database. The database password belongs only to the temporary service.
 
-The [public dashboard](https://trancemeli.github.io/CrowPay/) links to its Actions run and commit. Main runs can publish even when checks fail. Check the overall status for build and lint failures. The counts cover only reported test cases. **No report** means that a group produced no cases. Cancelled runs and pull requests do not publish.
+The [public dashboard](https://trancemeli.github.io/CrowPay/) links to its Actions run and commit. Main runs publish diagnostic results even if a gate blocks release. Pull requests get a summary and a sanitized HTML artifact retained for 14 days. The Pages smoke check verifies the commit, run and five images after publication.
 
-The site contains test names, suites, statuses, durations, UTC timestamps and five example screenshots from the repository. New browser captures, XML reports, logs and failure messages stay out of the Pages artifact. To retry, open [CrowPay tests](https://github.com/TranceMeli/CrowPay/actions/workflows/tests.yml), select **Run workflow** and choose main.
+## Release criteria
+
+| Decision | Meaning |
+| --- | --- |
+| Ready | All required checks passed on the first attempt. |
+| Review | A browser suite needed a retry, or this is a local snapshot without CI evidence. |
+| Blocked | A check failed, a required report is missing or incomplete, a test was skipped, or a budget was exceeded. |
+
+CI checks tracked files for selected credential patterns, runs ESLint and TypeScript, unit tests and the production build, then runs Maven and the npm audit in parallel. High or critical npm findings block the workflow. The credential patterns are limited and the npm audit does not cover Maven dependencies.
+
+The expected minimum is six payment tests, 30 backend cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. The three release-rule tests run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability, visual review and load testing remain separate tasks.
+
+One failed browser suite can run again against a new database. A case that fails and then passes counts as **Flaky**. Test time sums individual durations from final reports. History uses the previous Pages snapshot and keeps up to 20 attempts. The trend starts over if that snapshot is unavailable. Raw reports, traces, failure screenshots and diagnostics stay out of uploaded artifacts. The gallery uses only versioned demo images.
+
+This simulation deploys the report only. Application staging, production promotion, manual approval and rollback would need separate hosting and release controls.
 
 ## Local test dashboard
 
 From the project root, run `./scripts/test-dashboard.ps1` and open `test-dashboard.html` in a browser. Regenerate it after each test run. The file stays local because a failure message can contain test data.
 
-The dashboard combines Maven Surefire XML files with separate Playwright JUnit reports for [browser regression](#automated-browser-scenarios) and [MVP acceptance](#mvp-acceptance-with-fresh-demo-fixtures). Each group shows its latest report time. Missing reports appear as **No report**. Search by test or suite, filter by group and status, and expand a case to inspect its timestamp and any reported error. The gallery links to the recorded acceptance screenshots.
+With Node.js 24 and dependencies installed, run `npm test`, `npm run build` and `npm run test:quality` in `frontend` for the payment and Edge sign-in checks. Run `node --test scripts/quality-gates.test.mjs` from the root to check release decisions. Regenerate the dashboard after [browser regression](#automated-browser-scenarios) and [MVP acceptance](#mvp-acceptance-with-fresh-demo-fixtures). Expand a test for its timestamp and any local diagnostics. Local Playwright HTML reports under `frontend/playwright-report/*.xml-html` can contain sensitive traces and must stay local.
 
 ## Everyday Payments
 

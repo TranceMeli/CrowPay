@@ -49,42 +49,81 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Backend integration tests
-        working-directory: backend/backend
-        run: sh ./mvnw -B -ntp test
+      - name: Check tracked files for credential patterns
+        id: secretscan
+        run: node scripts/check-secrets.mjs
       - name: Install frontend dependencies
-        if: ${{ !cancelled() }}
-        id: install
         working-directory: frontend
         run: npm ci
-      - name: Lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - name: Lint and type checks
+        id: lint
         working-directory: frontend
-        run: npm run lint
+        run: |
+          npm run lint
+          npx tsc -b
+          npx tsc -p tsconfig.quality.json
+      - name: Unit tests and release rules
+        run: |
+          node --test scripts/quality-gates.test.mjs
+          npm --prefix frontend test
       - name: Production build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        id: build
         working-directory: frontend
-        run: npm run build
+        run: npx vite build
+      - name: Backend integration tests and npm dependency audit
+        id: integration
+        run: |
+          npm --prefix frontend audit --audit-level=high &
+          audit=$!
+          backend=success
+          (cd backend/backend && sh ./mvnw -B -ntp test) || backend=failure
+          security=success
+          wait "$audit" || security=failure
+          echo "security=$security" >> "$GITHUB_OUTPUT"
+          test "$security" = success && test "$backend" = success
       - name: Prepare browser tests
         id: browser
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: frontend
         run: |
           command -v psql || sudo apt-get install -y postgresql-client
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Cross-browser sign-in, accessibility and performance
+        working-directory: frontend
+        run: npm run test:quality
       - name: Browser regression
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         shell: pwsh
-        run: ./scripts/test-e2e.ps1
+        run: ./scripts/browser-ci.ps1
       - name: MVP acceptance
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         shell: pwsh
-        run: ./scripts/test-e2e.ps1 -MvpAcceptance
+        run: ./scripts/browser-ci.ps1 -MvpAcceptance
       - name: Build public dashboard
         id: dashboard
         if: ${{ !cancelled() }}
+        env:
+          CROWPAY_HISTORY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          CROWPAY_CHECKS: >-
+            {"lint":"${{ steps.lint.outcome }}","secrets":"${{ steps.secretscan.outcome }}",
+            "build":"${{ steps.build.outcome }}","security":"${{ steps.integration.outputs.security }}",
+            "retry":"${{ env.CROWPAY_RETRY }}"}
         shell: pwsh
         run: ./scripts/test-dashboard.ps1 -Pages -Checks ${{ job.status }}
+      - name: Save sanitized test report
+        if: ${{ !cancelled() && steps.dashboard.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: crowpay-report-${{ github.run_attempt }}
+          path: _site
+          retention-days: 14
+      - name: Enforce quality gates
+        if: ${{ !cancelled() }}
+        run: |
+          case "${{ steps.dashboard.outputs.decision }}" in
+            Ready) echo "All required checks passed" ;;
+            Review) echo "::warning::Browser retry requires manual review" ;;
+            *) echo "::error::Release blocked by quality gates"; exit 1 ;;
+          esac
       - uses: actions/upload-pages-artifact@v4
         id: upload
         if: ${{ !cancelled() && steps.dashboard.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
@@ -106,3 +145,18 @@ jobs:
       - name: Publish test dashboard
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published dashboard and screenshots
+        run: |
+          base='https://trancemeli.github.io/CrowPay/'
+          for attempt in {1..12}; do
+            if curl -fsS "${base}?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -o dashboard.html &&
+               grep -Fq "\"sha\":\"$GITHUB_SHA\"" dashboard.html &&
+               grep -Fq "\"run\":\"$GITHUB_RUN_ID\"" dashboard.html; then
+              for view in wallet activity requests company ledger; do
+                curl -fsS "${base}docs/screenshots/mvp-acceptance-$view.png" -o /dev/null
+              done
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

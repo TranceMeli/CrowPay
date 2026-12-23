@@ -23,4 +23,4 @@ Try the [first payment tutorial](docs/tutorials/first-payment-and-payout.md) to 
 
 ## Development history
 
-The test dashboard now shows results from GitHub Actions so visitors can check the latest run. A simulated failure verified that diagnostic messages stay out of the public report. [Full development history](README.full.md#how-the-project-took-shape)
+The dashboard now explains which checks passed, which need review and which block a release. Tests cover missing reports, skipped cases, retries and performance limits. [Full development history](README.full.md#how-the-project-took-shape)

@@ -1,0 +1,96 @@
+import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const env = process.env
+const root = new URL('../', import.meta.url)
+const file = path => new URL(path, root)
+const repo = 'https://github.com/TranceMeli/CrowPay'
+const read = path => existsSync(file(path)) ? JSON.parse(readFileSync(file(path), 'utf8')) : {}
+
+export function evaluate(rows, checks, vitals, mode) {
+  const local = mode === 'local'
+  const gates = []
+  for (const [id, label, rule] of [
+    ['lint','Static checks','Lint and types'],
+    ['secrets','Secrets','No matching credentials'],
+    ['build','Build','Production bundle'],
+    ['security','Dependencies','No high or critical npm findings'],
+  ]) {
+    const status = checks[id] === 'success' ? 'Passed' : checks[id] === 'failure' ? 'Failed' : 'Missing'
+    gates.push({ label, rule, status })
+  }
+  for (const [label, minimum, rule] of [
+    ['Unit',6,'Payment calculations'],
+    ['Backend',30,'API, permissions and ledger'],
+    ['Browser',2,'Registration, recovery and payment'],
+    ['Acceptance',1,'Customer, merchant and admin'],
+    ['Compatibility',local ? 1 : 3,'Keyboard and layout'],
+    ['Accessibility',local ? 1 : 3,'No critical axe findings'],
+    ['Performance',local ? 1 : 3,'LCP < 2.5 s and CLS < 0.1'],
+  ]) {
+    const cases = rows.filter(r => r.group === label || (r.group === 'Quality' && r.name.includes(label)))
+    const passed = cases.filter(r => r.status === 'Passed').length
+    let status = cases.length < minimum ? 'Missing' : 'Passed'
+    if (cases.some(r => ['Failed','Skipped'].includes(r.status))) status = 'Failed'
+    else if (status === 'Passed' && cases.some(r => r.status === 'Flaky')) status = 'Flaky'
+    let result = passed + '/' + cases.length
+    if (label === 'Performance') {
+      if (!(vitals.lcp > 0 && vitals.lcp < 2500 && vitals.cls >= 0 && vitals.cls < 0.1)) status = 'Failed'
+      if (Number.isFinite(vitals.lcp) && Number.isFinite(vitals.cls)) result = Math.round(vitals.lcp) + ' ms · ' + vitals.cls.toFixed(3)
+    }
+    gates.push({ label, rule, status, result })
+  }
+  const count = status => rows.filter(r => r.status === status).length
+  const blocked = mode === 'failure' || count('Failed') || count('Skipped') ||
+    gates.some(g => g.status === 'Failed' || (!local && g.status === 'Missing'))
+  const state = blocked ? 'Blocked' : local || count('Flaky') || checks.retry ? 'Review' : 'Ready'
+  return { state, gates, total: rows.length, passed: count('Passed'), failed: count('Failed'),
+    skipped: count('Skipped'), flaky: count('Flaky'), seconds: Math.round(rows.reduce((n,r) => n + r.time, 0)) }
+}
+
+async function generate() {
+  const rows = JSON.parse(readFileSync(0,'utf8'))
+  const mode = env.CROWPAY_REPORT_MODE
+  const checks = JSON.parse(env.CROWPAY_CHECKS || '{}')
+  const report = evaluate(rows, checks, read('frontend/playwright-report/vitals.json'), mode)
+  report.history = []
+  if (mode !== 'local') {
+    const run = env.GITHUB_RUN_ID
+    const sha = env.GITHUB_SHA
+    const branch = (env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME || 'main').replace(/[^a-zA-Z0-9._/-]/g,'-')
+    const attempt = Number(env.GITHUB_RUN_ATTEMPT || 1)
+    Object.assign(report, { run, sha, branch, attempt, number: Number(env.GITHUB_RUN_NUMBER || run),
+      timestamp: new Date().toISOString(), retry: !!checks.retry })
+    if (env.CROWPAY_HISTORY === 'true') {
+      try {
+        const response = await fetch('https://trancemeli.github.io/CrowPay/history.json', { signal: AbortSignal.timeout(6000) })
+        if (response.ok) {
+          const previous = await response.json()
+          for (const row of previous.slice(-19)) {
+            const { id, number, attempt, total, passed, flaky } = row
+            if (/^\d+$/.test(String(id)) && [number,attempt,total,passed,flaky].every(n => Number.isSafeInteger(n) && n >= 0)
+                && passed + flaky <= total && !(id === run && attempt === report.attempt)) {
+              report.history.push({ id: String(id), number, attempt, total, passed, flaky })
+            }
+          }
+        }
+      } catch { console.error('Previous Pages history unavailable.') }
+    }
+    report.history.push({ id: run, number: report.number, attempt, total: report.total, passed: report.passed, flaky: report.flaky })
+    writeFileSync(file('_site/history.json'), JSON.stringify(report.history))
+    if (env.GITHUB_STEP_SUMMARY) {
+      const summary = [
+        '## CrowPay · ' + report.state,
+        '[Run #' + report.number + '](' + repo + '/actions/runs/' + run + ') · ' + branch + ' · ' + sha.slice(0,7) + ' · CI · Attempt ' + attempt,
+        '', report.total + ' tests · ' + report.passed + ' passed · ' + report.failed + ' failed · ' + report.skipped + ' skipped · ' + report.flaky + ' flaky · ' + report.seconds + ' s test time',
+        '', '| Gate | Requirement | Result | Status |','|---|---|---|---|',
+        ...report.gates.map(g => '| '+[g.label,g.rule,g.result || '—',g.status].join(' | ')+' |'),
+        '', '[Main dashboard](https://trancemeli.github.io/CrowPay/) · [Test guide](' + repo + '/blob/' + sha + '/test.md)', ''
+      ]
+      appendFileSync(env.GITHUB_STEP_SUMMARY, summary.join('\n'))
+    }
+    if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, 'decision=' + report.state + '\n')
+  }
+  console.log(JSON.stringify(report))
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await generate()

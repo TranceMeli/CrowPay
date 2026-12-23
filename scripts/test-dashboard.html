@@ -34,6 +34,26 @@ summary small { display:block }
 mark { font-weight:600; text-align:center; font-size:14px; padding:4px; background:#e6f4df; color:#184a3f; border-radius:8px }
 .Failed { background:#ffebe7; color:#952e23 }
 .Skipped { background:#fff1cf; color:#795006 }
+.Flaky,.Missing,.Review { background:#fff1cf; color:#795006 }
+.Blocked { background:#ffebe7; color:#952e23 }
+.Ready { background:#d9f3dc; color:#16482b }
+#state { display:inline-block; padding:6px 16px; border-radius:20px; font-size:18px; vertical-align:middle; letter-spacing:0 }
+main a { color:#15604c }
+#context { overflow-wrap:anywhere }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:10px }
+.metrics article { padding:14px; font-size:14px }
+.metrics b { font-size:25px }
+.gate { display:grid; grid-template-columns:1fr 2fr 1fr 100px; gap:10px; align-items:center; padding:11px 0; border-top:1px solid #d3ded5 }
+.gate small { font-size:14px }
+#issues:empty { display:none }
+#trend a { display:grid; grid-template-columns:90px 1fr 125px; align-items:center; gap:12px; margin:10px 0; font-size:14px }
+meter { width:100%; height:24px; accent-color:#166349 }
+@media(max-width:650px) {
+  .gate { grid-template-columns:1fr 90px }
+  .gate small { grid-row:2 }
+  .metrics { grid-template-columns:repeat(2,1fr) }
+  #trend a { grid-template-columns:65px 1fr 105px; gap:4px; font-size:12px }
+}
 pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f5f7f3; padding:12px }
 .gallery { margin:12px 0 36px }
 .gallery a { flex:1 1 145px; color:#184a3f; padding:10px }
@@ -51,15 +71,25 @@ img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-pos
 <body>
 <header><div><strong>CrowPay</strong> Quality assurance <a href="test.md">Test guide</a></div></header>
 <main>
-<h1>Test dashboard</h1>
-<p>Local report snapshot · Times shown in local time</p>
+<h1>Test dashboard <span id="state"></span></h1>
+<p id="context">Local snapshot · Separate report times · CI checks unavailable</p>
 <div class="metrics" id="metrics"></div>
+<section id="issues"></section>
+<section>
+  <h2>Quality gates</h2>
+  <p>Sign-in lab checks cover layout, keyboard access, accessibility and performance.</p>
+  <div id="gates"></div>
+</section>
+<section id="trend" hidden>
+  <h2>Recent runs</h2>
+  <p>First-pass rate and flaky rate · Up to 20 published attempts</p>
+</section>
 <section>
   <div class="tools">
     <h2>Test cases</h2>
     <input type="search" aria-label="Search test cases" placeholder="Search tests or suites">
-    <select aria-label="Test group" id="group"><option value="">All groups</option><option>Backend</option><option>Browser</option><option>Acceptance</option></select>
-    <select aria-label="Test status" id="status"><option value="">All results</option><option>Passed</option><option>Failed</option><option>Skipped</option></select>
+    <select aria-label="Test group" id="group"><option value="">All groups</option><option>Unit</option><option>Backend</option><option>Browser</option><option>Acceptance</option><option>Quality</option></select>
+    <select aria-label="Test status" id="status"><option value="">All results</option><option>Passed</option><option>Failed</option><option>Skipped</option><option>Flaky</option></select>
   </div>
   <p id="count" aria-live="polite"></p>
   <div id="cases"></div>
@@ -70,6 +100,7 @@ img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-pos
 </main>
 <script>
 const results = /*RESULTS*/[]
+const report = /*REPORT*/{}
 const find = selector => document.querySelector(selector)
 function add(parent, tag, text) {
   const item = document.createElement(tag)
@@ -77,21 +108,54 @@ function add(parent, tag, text) {
   parent.append(item)
   return item
 }
-for (const label of ['All reports','Backend','Browser','Acceptance']) {
-  const items = results.filter(row => label === 'All reports' || row.group === label)
+const repo = 'https://github.com/TranceMeli/CrowPay'
+const runUrl = repo + '/actions/runs/' + report.run
+find('#state').textContent = report.state
+find('#state').className = report.state
+if (report.run) {
+  const context = find('#context')
+  context.textContent = 'CI · ' + report.branch + ' · '
+  add(context,'a',report.sha.slice(0,7)).href = repo + '/commit/' + report.sha
+  context.append(' · ')
+  add(context,'a','Run #' + report.number + ' · Attempt ' + report.attempt).href = runUrl
+  context.append(' · ' + report.timestamp.slice(0,16).replace('T',' ') + ' UTC')
+  if (report.retry) context.append(' · Browser suite retried')
+}
+for (const [label,value] of Object.entries({Tests:report.total,Passed:report.passed,Failed:report.failed,
+  Skipped:report.skipped,Flaky:report.flaky,'Test time':report.seconds + ' s'})) {
   const card = add(find('#metrics'), 'article', label)
-  const passed = items.filter(row => row.status === 'Passed').length
-  const failed = items.filter(row => row.status === 'Failed').length
-  add(card, 'b', items.length ? passed + ' / ' + items.length + ' passed' : 'No report')
-  if (label === 'All reports') {
-    const missing = 3 - new Set(items.map(row => row.group)).size
-    const missingLabel = missing === 1 ? '1 missing group' : missing + ' missing groups'
-    add(card, 'small', failed + ' failed · ' + (items.length - passed - failed) + ' skipped' + (missing ? ' · ' + missingLabel : ''))
-  } else if (items.length) {
-    add(card, 'small', 'Latest report ' + items.map(row => row.date).sort().at(-1))
-  } else {
-    add(card, 'small', 'Run this group and refresh the dashboard.')
+  add(card,'b',value)
+}
+for (const gate of report.gates) {
+  const row = add(find('#gates'),'div','')
+  row.className = 'gate'
+  add(row,'strong',gate.label)
+  add(row,'small',gate.rule)
+  add(row,'span',gate.result || '—')
+  add(row,'mark',gate.status).className = gate.status
+}
+const issues = find('#issues')
+if (report.state !== 'Ready') {
+  add(issues,'h2','Needs attention')
+  const pending = report.gates.filter(g => g.status !== 'Passed').map(g => g.label)
+  add(issues,'p',pending.join(' · ') || 'Check the workflow steps and retries.')
+  for (const r of results.filter(r => r.status !== 'Passed')) add(issues,'p',r.group + ' · ' + r.name + ' · ' + r.status)
+  if (report.run) {
+    add(issues,'a','Inspect run and reports').href = runUrl
+    issues.append(' · ')
+    add(issues,'a','Open an issue').href = repo + '/issues/new?body=' + encodeURIComponent(runUrl)
   }
+}
+for (const entry of report.history.slice().reverse()) {
+  find('#trend').hidden = false
+  const link = add(find('#trend'),'a','')
+  link.href = repo + '/actions/runs/' + entry.id + '/attempts/' + entry.attempt
+  add(link,'span','#' + entry.number + '.' + entry.attempt)
+  const bar = add(link,'meter','')
+  bar.setAttribute('aria-label','First-pass rate')
+  bar.value = entry.total ? entry.passed / entry.total : 0
+  const rate = n => (100*n/entry.total).toFixed(1) + '%'
+  add(link,'span',entry.total ? rate(entry.passed) + ' / ' + rate(entry.flaky) : 'No tests')
 }
 function render() {
   const term = find('input').value.trim().toLowerCase()

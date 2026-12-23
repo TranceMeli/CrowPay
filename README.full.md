@@ -587,3 +587,9 @@ The [project overview](README.md) now opens directly on GitHub so visitors can s
 ### 71. Publish test results on GitHub Pages
 
 The [test workflow](.github/workflows/tests.yml) runs Maven, ESLint, a production build and two Playwright suites. The [public dashboard](https://trancemeli.github.io/CrowPay/) lets visitors inspect test results without running the project. Only main can publish. We checked the export with a synthetic failure, verified that its diagnostic message stayed local and confirmed that the site contained only HTML and five documented demo images.
+
+### 72. Show release criteria and test history
+
+The [dashboard](https://trancemeli.github.io/CrowPay/) now shows release criteria, first-pass rates, flaky tests and up to 20 published attempts. This makes incomplete runs visible even when the reported cases all passed. CI checks the production frontend build, runs the dependency audit alongside Maven and verifies the published site after deployment. See the [test scope and limits](test.md#release-criteria).
+
+Local checks covered six payment unit tests, three gate tests, sign-in accessibility, keyboard access, layout and performance in Edge. A synthetic failure blocked the release and its diagnostic text stayed out of the public export.
