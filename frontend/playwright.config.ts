@@ -8,10 +8,13 @@ const url = `http://localhost:${port}`
 
 export default defineConfig({
   testDir: './e2e',
+  reporter: process.env.CROWPAY_JUNIT_FILE
+    ? [['list'], ['junit', { outputFile: process.env.CROWPAY_JUNIT_FILE }]]
+    : 'list',
   workers: 1,
   timeout: 90000,
   expect: { timeout: 10000 },
-  use: { baseURL: url, channel: 'msedge' },
+  use: { baseURL: url, channel: process.env.GITHUB_ACTIONS ? undefined : 'msedge' },
   webServer: {
     command: `npm run dev -- --port ${port} --strictPort --bypass-lock`,
     url,

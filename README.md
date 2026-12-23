@@ -1,5 +1,7 @@
 # CrowPay
 
+[![CrowPay tests](https://github.com/TranceMeli/CrowPay/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/TranceMeli/CrowPay/actions/workflows/tests.yml) · **[Live test dashboard](https://trancemeli.github.io/CrowPay/)**
+
 [![Java 21](https://img.shields.io/badge/Java-21-007396?style=for-the-badge&logo=openjdk&logoColor=white)](backend/backend/pom.xml)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-1F6F43?style=for-the-badge&logo=springboot&logoColor=white)](backend/backend/pom.xml)
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](frontend/package.json)
@@ -21,4 +23,4 @@ Try the [first payment tutorial](docs/tutorials/first-payment-and-payout.md) to 
 
 ## Development history
 
-The new landing page puts the demo first. We verified the links to the full guide and its [development history](README.full.md#how-the-project-took-shape).
+The test dashboard now shows results from GitHub Actions so visitors can check the latest run. A simulated failure verified that diagnostic messages stay out of the public report. [Full development history](README.full.md#how-the-project-took-shape)

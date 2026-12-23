@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrowPay · Test dashboard</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#142f2b; background:#f5f7f3; font:16px/1.5 "Segoe UI",sans-serif }
+main,header div { width:min(1120px,92%); margin:auto }
+header { background:#153f3a; color:white; padding:24px 0 }
+header div,.tools,.metrics,.gallery { display:flex; gap:16px; flex-wrap:wrap; align-items:center }
+header strong { font-size:24px; letter-spacing:-1px }
+header a { color:#c8efac; margin-left:auto }
+h1 { margin:32px 0 0; font-size:clamp(28px,4vw,40px); letter-spacing:-.04em }
+h2 { font-size:21px; margin:0 }
+p,small { color:#4d6157 }
+p { margin:4px 0 20px }
+.metrics { align-items:stretch }
+article,section,.gallery a { background:white; border:1px solid #d3ded5; border-radius:16px; min-width:0 }
+article { flex:1 1 200px; padding:20px }
+article b { display:block; font-size:30px }
+article:first-child { background:#153f3a; color:white }
+article:first-child small { color:#c8efac }
+section { margin:24px 0; padding:20px }
+.tools { margin-bottom:16px; gap:10px }
+.tools h2 { margin-right:auto }
+input,select { color:inherit; font:inherit; padding:10px; border:1px solid #82978b; border-radius:8px; max-width:100%; background:white }
+details { border-top:1px solid #d3ded5 }
+summary { display:grid; grid-template-columns:100px 1fr auto; align-items:center; gap:12px; padding:13px 0; cursor:pointer }
+summary:hover { background:#f5f7f3 }
+span { min-width:0; overflow-wrap:anywhere }
+summary small { display:block }
+mark { font-weight:600; text-align:center; font-size:14px; padding:4px; background:#e6f4df; color:#184a3f; border-radius:8px }
+.Failed { background:#ffebe7; color:#952e23 }
+.Skipped { background:#fff1cf; color:#795006 }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#f5f7f3; padding:12px }
+.gallery { margin:12px 0 36px }
+.gallery a { flex:1 1 145px; color:#184a3f; padding:10px }
+img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-position:top; margin-bottom:8px }
+@media(max-width:600px) {
+  article { flex-basis:40%; padding:12px }
+  article b { font-size:23px }
+  section { padding:12px }
+  summary { grid-template-columns:72px 1fr; gap:8px }
+  summary time { grid-column:2 }
+  .tools h2,input { width:100% }
+}
+</style>
+</head>
+<body>
+<header><div><strong>CrowPay</strong> Quality assurance <a href="test.md">Test guide</a></div></header>
+<main>
+<h1>Test dashboard</h1>
+<p>Local report snapshot · Times shown in local time</p>
+<div class="metrics" id="metrics"></div>
+<section>
+  <div class="tools">
+    <h2>Test cases</h2>
+    <input type="search" aria-label="Search test cases" placeholder="Search tests or suites">
+    <select aria-label="Test group" id="group"><option value="">All groups</option><option>Backend</option><option>Browser</option><option>Acceptance</option></select>
+    <select aria-label="Test status" id="status"><option value="">All results</option><option>Passed</option><option>Failed</option><option>Skipped</option></select>
+  </div>
+  <p id="count" aria-live="polite"></p>
+  <div id="cases"></div>
+</section>
+<h2>MVP acceptance screenshots</h2>
+<p>Recorded examples from the test guide</p>
+<div class="gallery"></div>
+</main>
+<script>
+const results = /*RESULTS*/[]
+const find = selector => document.querySelector(selector)
+function add(parent, tag, text) {
+  const item = document.createElement(tag)
+  item.textContent = text
+  parent.append(item)
+  return item
+}
+for (const label of ['All reports','Backend','Browser','Acceptance']) {
+  const items = results.filter(row => label === 'All reports' || row.group === label)
+  const card = add(find('#metrics'), 'article', label)
+  const passed = items.filter(row => row.status === 'Passed').length
+  const failed = items.filter(row => row.status === 'Failed').length
+  add(card, 'b', items.length ? passed + ' / ' + items.length + ' passed' : 'No report')
+  if (label === 'All reports') {
+    const missing = 3 - new Set(items.map(row => row.group)).size
+    const missingLabel = missing === 1 ? '1 missing group' : missing + ' missing groups'
+    add(card, 'small', failed + ' failed · ' + (items.length - passed - failed) + ' skipped' + (missing ? ' · ' + missingLabel : ''))
+  } else if (items.length) {
+    add(card, 'small', 'Latest report ' + items.map(row => row.date).sort().at(-1))
+  } else {
+    add(card, 'small', 'Run this group and refresh the dashboard.')
+  }
+}
+function render() {
+  const term = find('input').value.trim().toLowerCase()
+  const group = find('#group').value
+  const status = find('#status').value
+  const rows = results.filter(row => (!group || row.group === group) && (!status || row.status === status)
+    && (row.suite + ' ' + row.name).toLowerCase().includes(term))
+  find('#count').textContent = rows.length + ' of ' + results.length + ' tests · Select a row for details'
+  const list = find('#cases')
+  list.replaceChildren()
+  if (!rows.length) add(list, 'p', results.length ? 'No matching tests.' : 'Generate test reports to see individual results.')
+  for (const row of rows) {
+    const details = add(list, 'details', '')
+    const summary = add(details, 'summary', '')
+    add(summary, 'mark', row.status).className = row.status
+    const name = add(summary, 'span', row.name)
+    add(name, 'small', row.group + ' · ' + row.suite)
+    add(summary, 'time', row.time.toFixed(3) + ' s')
+    add(details, 'p', 'Report saved ' + row.date)
+    if (row.detail) add(details, 'pre', row.detail)
+  }
+}
+find('.tools').addEventListener('input', render)
+render()
+for (const view of ['Wallet','Activity','Requests','Company','Ledger']) {
+  const link = add(find('.gallery'), 'a', view)
+  link.href = 'docs/screenshots/mvp-acceptance-' + view.toLowerCase() + '.png'
+  const image = new Image()
+  image.alt = ''
+  image.src = link.href
+  link.prepend(image)
+}
+</script>
+</body>
+</html>

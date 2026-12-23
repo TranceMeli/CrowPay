@@ -5,11 +5,19 @@ if (-not $env:DB_PASSWORD) { throw 'Set DB_PASSWORD before running the browser t
 $root = Split-Path -Parent $PSScriptRoot
 $backend = Join-Path $root 'backend/backend'
 $frontend = Join-Path $root 'frontend'
-$pgBin = if ($env:CROWPAY_PG_BIN) { $env:CROWPAY_PG_BIN } else { 'C:/Program Files/PostgreSQL/19/bin' }
+$windowsHost = $env:OS -eq 'Windows_NT'
+$pgBin = if ($env:CROWPAY_PG_BIN) { $env:CROWPAY_PG_BIN } elseif ($windowsHost) { 'C:/Program Files/PostgreSQL/19/bin' } else { '/usr/bin' }
+$suffix = if ($windowsHost) { '.exe' } else { '' }
+$npm = if ($windowsHost) { 'npm.cmd' } else { 'npm' }
 $database = 'crowpay_e2e_' + [guid]::NewGuid().ToString('N')
-$stage = Join-Path $env:TEMP $database
+$stage = Join-Path ([IO.Path]::GetTempPath()) $database
 New-Item -ItemType Directory -Path $stage | Out-Null
 $savedEnvironment = @{}
+$reportName = if ($MvpAcceptance) { 'acceptance' } else { 'regression' }
+$report = Join-Path $frontend "playwright-report/$reportName.xml"
+$savedEnvironment['CROWPAY_JUNIT_FILE'] = $env:CROWPAY_JUNIT_FILE
+$env:CROWPAY_JUNIT_FILE = $report
+if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
 $environmentNames = @('PGPASSWORD', 'CROWPAY_E2E_DB', 'CROWPAY_E2E_PSQL', 'CROWPAY_E2E_MAIL',
     'PAYFLOW_MAILDIRECTORY', 'SPRING_DATASOURCE_URL', 'SPRING_PROFILES_ACTIVE', 'SERVER_ADDRESS',
     'SERVER_PORT', 'SPRING_DEVTOOLS_RESTART_ENABLED', 'CROWPAY_API_PORT', 'CROWPAY_FRONTEND_ORIGIN')
@@ -18,7 +26,7 @@ foreach ($name in $environmentNames) {
 }
 $env:PGPASSWORD = $env:DB_PASSWORD
 $env:CROWPAY_E2E_DB = $database
-$env:CROWPAY_E2E_PSQL = Join-Path $pgBin 'psql.exe'
+$env:CROWPAY_E2E_PSQL = Join-Path $pgBin "psql$suffix"
 $env:CROWPAY_E2E_MAIL = Join-Path $stage 'mail'
 $env:PAYFLOW_MAILDIRECTORY = $env:CROWPAY_E2E_MAIL
 $env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:5432/$database"
@@ -31,7 +39,7 @@ $env:CROWPAY_FRONTEND_ORIGIN = "http://localhost:$frontendPort"
 $created = $false
 $boot = $null
 try {
-    & (Join-Path $pgBin 'createdb.exe') -h localhost -U postgres -T template0 $database
+    & (Join-Path $pgBin "createdb$suffix") -h localhost -U postgres -T template0 $database
     if ($LASTEXITCODE) { throw 'Could not create the disposable database.' }
     $created = $true
     $log = Join-Path $stage 'backend.log'
@@ -41,8 +49,13 @@ try {
         WorkingDirectory = $backend
         RedirectStandardOutput = $log
         RedirectStandardError = "$log.err"
-        WindowStyle = 'Hidden'
         PassThru = $true
+    }
+    if ($windowsHost) {
+        $launch.WindowStyle = 'Hidden'
+    } else {
+        $launch.FilePath = '/bin/sh'
+        $launch.ArgumentList = './mvnw','-q','spring-boot:run'
     }
     $boot = Start-Process @launch
     for ($attempt = 0; $attempt -lt 150; $attempt++) {
@@ -52,22 +65,26 @@ try {
     }
     if (-not $started) {
         Get-Content $log -Tail 20
+        Get-Content "$log.err" -Tail 20
         throw 'The test backend did not start.'
     }
     $env:CROWPAY_API_PORT = $started.Matches[0].Groups[1].Value
     Push-Location $frontend
     try {
         if ($MvpAcceptance) {
-            & npm.cmd run test:e2e -- --grep '@mvp-acceptance'
+            & $npm run test:e2e -- --grep '@mvp-acceptance'
         } else {
-            & npm.cmd run test:e2e -- --grep-invert '@mvp-acceptance'
+            & $npm run test:e2e -- --grep-invert '@mvp-acceptance'
         }
         if ($LASTEXITCODE) { throw 'Browser tests failed.' }
     } finally { Pop-Location }
 } finally {
-    if ($boot -and -not $boot.HasExited) { & taskkill.exe /PID $boot.Id /T /F | Out-Null }
-    if ($created) { & (Join-Path $pgBin 'dropdb.exe') --force -h localhost -U postgres $database }
-    foreach ($name in $environmentNames) {
+    if ($boot -and -not $boot.HasExited) {
+        if ($windowsHost) { & taskkill.exe /PID $boot.Id /T /F | Out-Null }
+        else { $boot.Kill($true) }
+    }
+    if ($created) { & (Join-Path $pgBin "dropdb$suffix") --force -h localhost -U postgres $database }
+    foreach ($name in $savedEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process')
     }
 }

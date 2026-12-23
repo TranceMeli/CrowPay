@@ -2,6 +2,20 @@
 
 This document records backend integration tests, browser scenarios, and local smoke checks for CrowPay.
 
+## GitHub Actions and Pages
+
+The [workflow](.github/workflows/tests.yml) runs on pushes and pull requests to main and supports manual runs. It uses Java 21, Node.js 24, PostgreSQL 18 and Playwright Chromium on Ubuntu. Each browser suite creates its own database. The database password belongs only to the temporary service.
+
+The [public dashboard](https://trancemeli.github.io/CrowPay/) links to its Actions run and commit. Main runs can publish even when checks fail. Check the overall status for build and lint failures. The counts cover only reported test cases. **No report** means that a group produced no cases. Cancelled runs and pull requests do not publish.
+
+The site contains test names, suites, statuses, durations, UTC timestamps and five example screenshots from the repository. New browser captures, XML reports, logs and failure messages stay out of the Pages artifact. To retry, open [CrowPay tests](https://github.com/TranceMeli/CrowPay/actions/workflows/tests.yml), select **Run workflow** and choose main.
+
+## Local test dashboard
+
+From the project root, run `./scripts/test-dashboard.ps1` and open `test-dashboard.html` in a browser. Regenerate it after each test run. The file stays local because a failure message can contain test data.
+
+The dashboard combines Maven Surefire XML files with separate Playwright JUnit reports for [browser regression](#automated-browser-scenarios) and [MVP acceptance](#mvp-acceptance-with-fresh-demo-fixtures). Each group shows its latest report time. Missing reports appear as **No report**. Search by test or suite, filter by group and status, and expand a case to inspect its timestamp and any reported error. The gallery links to the recorded acceptance screenshots.
+
 ## Everyday Payments
 
 Edge viewport checks covered Wallet, Send, Activity and Requests at 320, 390, 768, 820, 1024 and 1440 px. Each route opened without horizontal overflow. The browser regression suite also checks balance visibility and the selected bank action at 320, 768 and 1440 px.

@@ -1,0 +1,108 @@
+name: CrowPay tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crowpay-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.upload.outcome }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: payflow_test
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d payflow_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DB_PASSWORD: disposable-ci-only
+      CROWPAY_SCREENSHOT_DIR: ${{ github.workspace }}/frontend/playwright-report/screenshots
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/backend/pom.xml
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Backend integration tests
+        working-directory: backend/backend
+        run: sh ./mvnw -B -ntp test
+      - name: Install frontend dependencies
+        if: ${{ !cancelled() }}
+        id: install
+        working-directory: frontend
+        run: npm ci
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run lint
+      - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run build
+      - name: Prepare browser tests
+        id: browser
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: |
+          command -v psql || sudo apt-get install -y postgresql-client
+          npx playwright install --with-deps chromium
+      - name: Browser regression
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/test-e2e.ps1
+      - name: MVP acceptance
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/test-e2e.ps1 -MvpAcceptance
+      - name: Build public dashboard
+        id: dashboard
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/test-dashboard.ps1 -Pages -Checks ${{ job.status }}
+      - uses: actions/upload-pages-artifact@v4
+        id: upload
+        if: ${{ !cancelled() && steps.dashboard.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        with:
+          path: _site
+
+  deploy:
+    needs: tests
+    if: ${{ !cancelled() && needs.tests.outputs.artifact == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish test dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4

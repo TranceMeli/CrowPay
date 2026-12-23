@@ -562,6 +562,10 @@ The frontend build, ESLint, and both regular Edge scenarios passed. The browser 
 
 The short README gives readers a quick view of CrowPay's roles, demo setup, and key resources. Its local links and screenshot path were checked, and the sample balances were compared with the demo quickstart. [Short README](README.md)
 
+### 66. Review test results in a local dashboard
+
+The [test dashboard](test.md#local-test-dashboard) combines Maven and Playwright reports so contributors can find individual failures and see when each group last ran. Regression and acceptance runs now write separate JUnit files. The generated HTML stays local. Edge checks covered search, status and group filters, expanded details, five screenshot previews, and layouts at 320, 768, and 1440 px. The frontend build and ESLint passed.
+
 ### 67. Bring everyday payments into the wallet
 
 The wallet now puts transfers, requests and simulated bank actions next to the personal balance. Customers can hide balances or select a recent recipient to start another transfer. The main navigation moves from the header to the bottom of the screen at 800 px and below so it stays within reach.
@@ -579,3 +583,7 @@ The [short README](README.md) now links to the full guide above the wallet previ
 ### 70. Use the short overview as the GitHub landing page
 
 The [project overview](README.md) now opens directly on GitHub so visitors can see the wallet and try the demo quickly. The detailed guide remains in README.full.md. We checked the links between the two files and verified the updated development history and password recovery links.
+
+### 71. Publish test results on GitHub Pages
+
+The [test workflow](.github/workflows/tests.yml) runs Maven, ESLint, a production build and two Playwright suites. The [public dashboard](https://trancemeli.github.io/CrowPay/) lets visitors inspect test results without running the project. Only main can publish. We checked the export with a synthetic failure, verified that its diagnostic message stayed local and confirmed that the site contained only HTML and five documented demo images.

@@ -11,6 +11,8 @@
 logs/
 *.log
 coverage/
+/test-dashboard.html
+/_site/
 test-results/
 playwright-report/
 /frontend/playwright/.auth/
