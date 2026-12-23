@@ -30,7 +30,9 @@ $results = foreach ($group in $groups.Keys) {
             $suite = $case.ParentNode.GetAttribute('name').Replace('com.example.backend.', '')
             if ($group -eq 'Quality') { $suite = $case.ParentNode.GetAttribute('hostname') }
             [ordered]@{
-                group = $group
+                group = if ($group -eq 'Backend' -and $suite -eq 'payment.FinancialIntegrityTests') {
+                    'Financial Integrity'
+                } else { $group }
                 suite = $suite
                 name = $case.GetAttribute('name').Replace(' @mvp-acceptance', '')
                 status = $status

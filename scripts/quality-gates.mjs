@@ -7,9 +7,33 @@ const file = path => new URL(path, root)
 const repo = 'https://github.com/TranceMeli/CrowPay'
 const read = path => existsSync(file(path)) ? JSON.parse(readFileSync(file(path), 'utf8')) : {}
 
+// Match named scenarios so duplicate results cannot conceal a missing financial control.
+export const scenarios = {
+  competingTransfersCannotOverdraw: ['Overdraft protection', 'Only one €80 transfer from €100 succeeds.'],
+  doubleClickBooksOnce: ['Duplicate submission', 'Two simultaneous submissions return the same receipt.'],
+  lostResponseReplaysOriginalPosting: ['Retry after lost reply', 'Same key returns one posting. A changed amount is rejected.'],
+  failureAfterPostingRollsBackEverything: ['Rollback', 'A failed transaction leaves no debit, credit or receipt.'],
+  hundredConcurrentAttemptsConserveFunds: ['100 simultaneous attempts', 'Exactly 50 of 100 one-euro transfers from €50 succeed.'],
+  concurrentVoucherRedemptionCreditsOnce: ['Voucher redemption', 'Two redemptions produce a single €25 credit.'],
+  paymentAndCancellationAreExclusive: ['Payment or cancellation', 'Only one decision commits. Balances match the outcome.'],
+  outsiderCannotPayAnotherCustomersRequest: ['Payment authorization', 'A different customer cannot pay the request.'],
+  restrictedCreditCannotFundAnotherShop: ['Merchant credit', 'Restricted credit cannot fund a different merchant.'],
+  reconciliationDetectsAndIsolatesDrift: ['Ledger reconciliation', 'A €1 discrepancy is detected and rolled back.'],
+}
+
 export function evaluate(rows, checks, vitals, mode) {
   const local = mode === 'local'
   const gates = []
+  const financial = rows.filter(r => r.group === 'Financial Integrity')
+  const integrity = Object.entries(scenarios).map(([name,[label,rule]]) => {
+    const matches = financial.filter(r => r.name === name)
+    const status = !matches.length ? 'Missing' : matches.length > 1 ? 'Duplicate' : matches[0].status
+    return { label, rule, status }
+  })
+  const verified = integrity.filter(s => s.status === 'Passed').length
+  gates.push({ label:'Financial Integrity', rule:'Every required scenario passes once',
+    status: verified === integrity.length && financial.every(r => r.status === 'Passed') ? 'Passed' : 'Failed',
+    result: verified + '/' + integrity.length })
   for (const [id, label, rule] of [
     ['lint','Static checks','Lint and types'],
     ['secrets','Secrets','No matching credentials'],
@@ -44,7 +68,7 @@ export function evaluate(rows, checks, vitals, mode) {
   const blocked = mode === 'failure' || count('Failed') || count('Skipped') ||
     gates.some(g => g.status === 'Failed' || (!local && g.status === 'Missing'))
   const state = blocked ? 'Blocked' : local || count('Flaky') || checks.retry ? 'Review' : 'Ready'
-  return { state, gates, total: rows.length, passed: count('Passed'), failed: count('Failed'),
+  return { state, gates, integrity, total: rows.length, passed: count('Passed'), failed: count('Failed'),
     skipped: count('Skipped'), flaky: count('Flaky'), seconds: Math.round(rows.reduce((n,r) => n + r.time, 0)) }
 }
 
@@ -85,6 +109,8 @@ async function generate() {
         '', report.total + ' tests · ' + report.passed + ' passed · ' + report.failed + ' failed · ' + report.skipped + ' skipped · ' + report.flaky + ' flaky · ' + report.seconds + ' s test time',
         '', '| Gate | Requirement | Result | Status |','|---|---|---|---|',
         ...report.gates.map(g => '| '+[g.label,g.rule,g.result || '—',g.status].join(' | ')+' |'),
+        '', '### Financial Integrity', '',
+        ...report.integrity.map(s => '- **' + s.status + '** · ' + s.label + ' — ' + s.rule),
         '', '[Main dashboard](https://trancemeli.github.io/CrowPay/) · [Test guide](' + repo + '/blob/' + sha + '/test.md)', ''
       ]
       appendFileSync(env.GITHUB_STEP_SUMMARY, summary.join('\n'))

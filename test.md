@@ -18,11 +18,32 @@ The [public dashboard](https://trancemeli.github.io/CrowPay/) links to its Actio
 
 CI checks tracked files for selected credential patterns, runs ESLint and TypeScript, unit tests and the production build, then runs Maven and the npm audit in parallel. High or critical npm findings block the workflow. The credential patterns are limited and the npm audit does not cover Maven dependencies.
 
-The expected minimum is six payment tests, 30 backend cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. The three release-rule tests run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability, visual review and load testing remain separate tasks.
+The expected minimum is six payment unit tests, 30 general backend cases, ten financial integrity cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. The four release-rule tests run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability, visual review and load testing remain separate tasks.
 
 One failed browser suite can run again against a new database. A case that fails and then passes counts as **Flaky**. Test time sums individual durations from final reports. History uses the previous Pages snapshot and keeps up to 20 attempts. The trend starts over if that snapshot is unavailable. Raw reports, traces, failure screenshots and diagnostics stay out of uploaded artifacts. The gallery uses only versioned demo images.
 
 This simulation deploys the report only. Application staging, production promotion, manual approval and rollback would need separate hosting and release controls.
+
+## Financial Integrity
+
+The [Spring integration suite](backend/backend/src/test/java/com/example/backend/payment/FinancialIntegrityTests.java) uses a uniquely named PostgreSQL schema. Flyway initializes it and the suite drops it after the run. The test database user needs permission to create schemas. Each race starts on a shared signal. The connection pool limits simultaneous database operations.
+
+| Scenario | Expected result |
+| --- | --- |
+| Two €80 transfers from €100 | One succeeds and €20 remains. |
+| Duplicate submission | Both callers receive the same receipt for one booking. |
+| Lost response | After the first result is discarded, a retry returns the original posting. Reusing the key with a different amount fails. |
+| Failure after posting | The debit, credit, ledger rows and transfer roll back together. The key can be reused. |
+| 100 concurrent €1 attempts from €50 | Exactly 50 succeed and 50 fail for insufficient funds. |
+| Two voucher redemptions | Exactly one €25 credit is posted. |
+| Pay and cancel concurrently | One final decision commits and the balances reflect it. |
+| Unauthorized confirmation | A different customer cannot pay a pending request. |
+| Wrong merchant | A purchase cannot use credit from a different shop. |
+| Reconciliation | The service identifies the wallet with a deliberately introduced €1 discrepancy. The test rolls back that change. |
+
+After each case, the suite checks all wallet and merchant credit balances, reconciles them against the ledger and checks that every transaction has two balanced entries. The lost-response test simulates a discarded service result. The concurrency test checks correctness under contention and does not measure throughput.
+
+Run `./mvnw.cmd "-Dtest=FinancialIntegrityTests" test` from `backend/backend` with the test database configured. The [dashboard gate](scripts/quality-gates.mjs) requires one passing report per named scenario. Missing, duplicate, skipped, flaky or failed results block release even if the other tests pass. Use **View financial test details** to filter the test list. A failed gate still permits publication of the diagnostic report.
 
 ## Local test dashboard
 

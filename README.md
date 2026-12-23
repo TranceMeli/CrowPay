@@ -23,4 +23,4 @@ Try the [first payment tutorial](docs/tutorials/first-payment-and-payout.md) to 
 
 ## Development history
 
-The dashboard now explains which checks passed, which need review and which block a release. Tests cover missing reports, skipped cases, retries and performance limits. [Full development history](README.full.md#how-the-project-took-shape)
+Ten [financial integrity checks](test.md#financial-integrity) guard against duplicate bookings, overdrafts and ledger drift. All ten passed against an isolated PostgreSQL database. The dashboard blocks release if any required result is missing or unreliable. [Full development history](README.full.md#how-the-project-took-shape)

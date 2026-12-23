@@ -32,7 +32,7 @@ summary:hover { background:#f5f7f3 }
 span { min-width:0; overflow-wrap:anywhere }
 summary small { display:block }
 mark { font-weight:600; text-align:center; font-size:14px; padding:4px; background:#e6f4df; color:#184a3f; border-radius:8px }
-.Failed { background:#ffebe7; color:#952e23 }
+.Failed,.Duplicate { background:#ffebe7; color:#952e23 }
 .Skipped { background:#fff1cf; color:#795006 }
 .Flaky,.Missing,.Review { background:#fff1cf; color:#795006 }
 .Blocked { background:#ffebe7; color:#952e23 }
@@ -46,6 +46,10 @@ main a { color:#15604c }
 .gate { display:grid; grid-template-columns:1fr 2fr 1fr 100px; gap:10px; align-items:center; padding:11px 0; border-top:1px solid #d3ded5 }
 .gate small { font-size:14px }
 #issues:empty { display:none }
+.controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px }
+.controls article { padding:14px; background:#f6faf7 }
+.controls strong { display:block; margin:9px 0 3px }
+#integrity a { display:inline-block; margin-top:16px }
 #trend a { display:grid; grid-template-columns:90px 1fr 125px; align-items:center; gap:12px; margin:10px 0; font-size:14px }
 meter { width:100%; height:24px; accent-color:#166349 }
 @media(max-width:650px) {
@@ -75,6 +79,12 @@ img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-pos
 <p id="context">Local snapshot · Separate report times · CI checks unavailable</p>
 <div class="metrics" id="metrics"></div>
 <section id="issues"></section>
+<section id="integrity">
+  <h2>Financial Integrity</h2>
+  <p>Simulated payments in PostgreSQL. Each scenario checks for negative balances, ledger discrepancies and unbalanced postings.</p>
+  <div class="controls"></div>
+  <a href="#tests" id="show-financial">View financial test details</a>
+</section>
 <section>
   <h2>Quality gates</h2>
   <p>Sign-in lab checks cover layout, keyboard access, accessibility and performance.</p>
@@ -86,9 +96,9 @@ img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-pos
 </section>
 <section>
   <div class="tools">
-    <h2>Test cases</h2>
+    <h2 id="tests">Test cases</h2>
     <input type="search" aria-label="Search test cases" placeholder="Search tests or suites">
-    <select aria-label="Test group" id="group"><option value="">All groups</option><option>Unit</option><option>Backend</option><option>Browser</option><option>Acceptance</option><option>Quality</option></select>
+    <select aria-label="Test group" id="group"><option value="">All groups</option><option>Financial Integrity</option><option>Unit</option><option>Backend</option><option>Browser</option><option>Acceptance</option><option>Quality</option></select>
     <select aria-label="Test status" id="status"><option value="">All results</option><option>Passed</option><option>Failed</option><option>Skipped</option><option>Flaky</option></select>
   </div>
   <p id="count" aria-live="polite"></p>
@@ -126,6 +136,18 @@ for (const [label,value] of Object.entries({Tests:report.total,Passed:report.pas
   const card = add(find('#metrics'), 'article', label)
   add(card,'b',value)
 }
+for (const check of report.integrity) {
+  const card = add(find('.controls'),'article','')
+  add(card,'mark',check.status).className = check.status
+  add(card,'strong',check.label)
+  add(card,'small',check.rule)
+}
+find('#show-financial').addEventListener('click', () => {
+  find('#group').value = 'Financial Integrity'
+  find('#status').value = ''
+  find('input').value = ''
+  render()
+})
 for (const gate of report.gates) {
   const row = add(find('#gates'),'div','')
   row.className = 'gate'

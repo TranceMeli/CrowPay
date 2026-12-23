@@ -593,3 +593,9 @@ The [test workflow](.github/workflows/tests.yml) runs Maven, ESLint, a productio
 The [dashboard](https://trancemeli.github.io/CrowPay/) now shows release criteria, first-pass rates, flaky tests and up to 20 published attempts. This makes incomplete runs visible even when the reported cases all passed. CI checks the production frontend build, runs the dependency audit alongside Maven and verifies the published site after deployment. See the [test scope and limits](test.md#release-criteria).
 
 Local checks covered six payment unit tests, three gate tests, sign-in accessibility, keyboard access, layout and performance in Edge. A synthetic failure blocked the release and its diagnostic text stayed out of the public export.
+
+### 73. Verify financial integrity under concurrent writes
+
+The [financial integrity suite](test.md#financial-integrity) checks that simultaneous actions cannot spend the same funds twice. A separate PostgreSQL schema lets transactions commit across threads. Every scenario checks stored balances against the ledger, checks for negative balances and verifies both sides of each posting.
+
+All ten scenarios passed locally. With €50 available, exactly 50 of 100 simultaneous €1 transfers succeeded. Reconciliation identified a deliberately introduced €1 difference before rollback. The release rules rejected missing, duplicate, skipped, flaky and failed results. Edge checks covered the dashboard cards and filtered test list at 320, 768 and 1440 px.
