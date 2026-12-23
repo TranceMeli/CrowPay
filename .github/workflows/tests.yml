@@ -98,6 +98,10 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         shell: pwsh
         run: ./scripts/browser-ci.ps1 -MvpAcceptance
+      - name: k6 payment load and ledger verification
+        if: ${{ !cancelled() && steps.integration.outcome == 'success' }}
+        shell: pwsh
+        run: ./scripts/test-e2e.ps1 -LoadTest
       - name: Build public dashboard
         id: dashboard
         if: ${{ !cancelled() }}

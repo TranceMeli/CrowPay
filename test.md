@@ -18,11 +18,28 @@ The [public dashboard](https://trancemeli.github.io/CrowPay/) links to its Actio
 
 CI checks tracked files for selected credential patterns, runs ESLint and TypeScript, unit tests and the production build, then runs Maven and the npm audit in parallel. High or critical npm findings block the workflow. The credential patterns are limited and the npm audit does not cover Maven dependencies.
 
-The expected minimum is six payment unit tests, 30 general backend cases, ten financial integrity cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. The four release-rule tests run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability, visual review and load testing remain separate tasks.
+The expected minimum is six payment unit tests, 30 general backend cases, ten financial integrity cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. Five release-rule tests and the k6 workload run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability and visual review remain separate tasks.
 
 One failed browser suite can run again against a new database. A case that fails and then passes counts as **Flaky**. Test time sums individual durations from final reports. History uses the previous Pages snapshot and keeps up to 20 attempts. The trend starts over if that snapshot is unavailable. Raw reports, traces, failure screenshots and diagnostics stay out of uploaded artifacts. The gallery uses only versioned demo images.
 
 This simulation deploys the report only. Application staging, production promotion, manual approval and rollback would need separate hosting and release controls.
+
+## Payment load with k6
+
+Run `./scripts/test-e2e.ps1 -LoadTest` from the root with the browser test prerequisites, including PostgreSQL, Java and `DB_PASSWORD`. Then run `./scripts/test-dashboard.ps1`. The runner downloads the official k6 1.6.1 archive for Windows or Linux x64 and verifies its SHA-256 checksum. It starts Spring on loopback with a disposable database, seeds demo accounts and removes the database after the run. No live service URL is accepted.
+
+The [workload](scripts/load/payments.js) uses a shared authenticated demo session. Login and recipient lookup occur before timing starts. Each virtual client runs ten cycles with a 350 ms pause per cycle. A cycle reads the wallet, sends €0.01 to demo-sam, repeats the same request key and reads the transfer history. The three stages use 1, 5 and 10 clients in that order. Each has a 60-second limit.
+
+| Required per stage | Threshold |
+| --- | --- |
+| Requests and valid responses | 40, 200 and 400 respectively |
+| HTTP errors and failed checks | Zero |
+| Overall and original transfer p95 | Both below 500 ms |
+| Overall p99 | Below 1,000 ms |
+
+These are initial CI budgets. The short run measures contention on one account. Host speed, connection reuse and JVM warm-up affect the results. It cannot establish production capacity. The p95 value describes the response time at the 95th percentile.
+
+The [database check](scripts/load/verify.sql) requires 160 distinct one-cent transfers, balances of €73.40 and €21.60 and agreement between every wallet and its ledger. Only aggregate metrics enter the report. The 640 k6 checks appear separately from the JUnit test count. Missing stages or a failed check block release.
 
 ## Financial Integrity
 

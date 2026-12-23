@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluate, scenarios } from './quality-gates.mjs'
+import { evaluate as decide, scenarios } from './quality-gates.mjs'
+
+function sampleLoad() {
+  return { balanced:true, stages:[1,5,10].map(clients => ({
+    clients, requests:clients*40, iterations:clients*10, rps:10, checks:clients*40,
+    failures:0, errorRate:0, median:15, p95:100, p99:700, transferP95:150,
+  })) }
+}
+const evaluate = (...args) => decide(...args,sampleLoad())
 
 const checks = { lint:'success', secrets:'success', build:'success', security:'success' }
 const vitals = { lcp:500, cls:0 }
@@ -11,6 +19,22 @@ function data() {
 }
 test('complete green run is ready', () => {
   assert.equal(evaluate(data(),checks,vitals,'success').state,'Ready')
+})
+test('k6 requires all stages, reconciled balances and valid results below every limit', () => {
+  const run = load => decide(data(),checks,vitals,'success',load)
+  const load = sampleLoad()
+  assert.equal(run(load).state,'Ready')
+  assert.equal(run(undefined).state,'Blocked')
+  assert.equal(run({...load,balanced:false}).state,'Blocked')
+  assert.equal(run({...load,stages:load.stages.slice(1)}).state,'Blocked')
+  for (const change of [{clients:5},{requests:399},{iterations:99},{rps:0},{errorRate:0.01},
+    {checks:399},{failures:1},{p95:500},{p99:1000},{transferP95:500},{median:null}]) {
+    const invalid = sampleLoad()
+    Object.assign(invalid.stages[2],change)
+    assert.equal(run(invalid).state,'Blocked',JSON.stringify(change))
+  }
+  load.stages[0].token = 'private'
+  assert.ok(!JSON.stringify(run(load)).includes('private'))
 })
 test('every financial scenario must pass exactly once, even when CI reports success', () => {
   assert.equal(Object.keys(scenarios).length,10)

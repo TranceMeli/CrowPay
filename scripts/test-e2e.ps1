@@ -1,7 +1,8 @@
-param([switch]$MvpAcceptance)
+param([switch]$MvpAcceptance, [switch]$LoadTest)
 
 $ErrorActionPreference = 'Stop'
-if (-not $env:DB_PASSWORD) { throw 'Set DB_PASSWORD before running the browser tests.' }
+if ($LoadTest -and $MvpAcceptance) { throw 'Choose one test suite.' }
+if (-not $env:DB_PASSWORD) { throw 'Set DB_PASSWORD before running the tests.' }
 $root = Split-Path -Parent $PSScriptRoot
 $backend = Join-Path $root 'backend/backend'
 $frontend = Join-Path $root 'frontend'
@@ -15,8 +16,12 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 $savedEnvironment = @{}
 $reportName = if ($MvpAcceptance) { 'acceptance' } else { 'regression' }
 $report = Join-Path $frontend "playwright-report/$reportName.xml"
-$savedEnvironment['CROWPAY_JUNIT_FILE'] = $env:CROWPAY_JUNIT_FILE
-$env:CROWPAY_JUNIT_FILE = $report
+if ($LoadTest) {
+    $report = Join-Path $frontend 'playwright-report/load/results.json'
+} else {
+    $savedEnvironment['CROWPAY_JUNIT_FILE'] = $env:CROWPAY_JUNIT_FILE
+    $env:CROWPAY_JUNIT_FILE = $report
+}
 if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
 $environmentNames = @('PGPASSWORD', 'CROWPAY_E2E_DB', 'CROWPAY_E2E_PSQL', 'CROWPAY_E2E_MAIL',
     'PAYFLOW_MAILDIRECTORY', 'SPRING_DATASOURCE_URL', 'SPRING_PROFILES_ACTIVE', 'SERVER_ADDRESS',
@@ -69,6 +74,10 @@ try {
         throw 'The test backend did not start.'
     }
     $env:CROWPAY_API_PORT = $started.Matches[0].Groups[1].Value
+    if ($LoadTest) {
+        & "$PSScriptRoot/load/run.ps1"
+        return
+    }
     Push-Location $frontend
     try {
         if ($MvpAcceptance) {

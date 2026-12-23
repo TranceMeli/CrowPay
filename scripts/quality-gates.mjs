@@ -21,9 +21,31 @@ export const scenarios = {
   reconciliationDetectsAndIsolatesDrift: ['Ledger reconciliation', 'A €1 discrepancy is detected and rolled back.'],
 }
 
-export function evaluate(rows, checks, vitals, mode) {
+export function loadResults(raw) {
+  const stages = []
+  for (const clients of [1,5,10]) {
+    const stage = Array.isArray(raw?.stages) && raw.stages.find(s => s?.clients === clients)
+    if (!stage) continue
+    const fields = ['requests','iterations','rps','errorRate','checks','failures','median','p95','p99','transferP95']
+    if (!fields.every(key => Number.isFinite(stage[key]) && stage[key] >= 0)) continue
+    const passed = stage.requests === clients * 40 && stage.iterations === clients * 10 &&
+      stage.checks === stage.requests && stage.failures === 0 && stage.errorRate === 0 &&
+      stage.rps > 0 && stage.median <= stage.p95 && stage.p95 <= stage.p99 &&
+      stage.p95 < 500 && stage.p99 < 1000 && stage.transferP95 < 500
+    stages.push({ clients, passed, ...Object.fromEntries(fields.map(key => [key,stage[key]])) })
+  }
+  const balanced = raw?.balanced === true
+  const complete = stages.length === 3 && raw.stages.length === 3
+  const status = !complete ? 'Missing' : balanced && stages.every(s => s.passed) ? 'Passed' : 'Failed'
+  return { stages, balanced, status }
+}
+
+export function evaluate(rows, checks, vitals, mode, rawLoad) {
   const local = mode === 'local'
   const gates = []
+  const load = loadResults(rawLoad)
+  gates.push({ label:'k6 load', rule:'3 stages · zero errors · latency budgets · ledger match',
+    status:load.status, result:load.stages.filter(s => s.passed).length + '/3 stages' })
   const financial = rows.filter(r => r.group === 'Financial Integrity')
   const integrity = Object.entries(scenarios).map(([name,[label,rule]]) => {
     const matches = financial.filter(r => r.name === name)
@@ -68,7 +90,7 @@ export function evaluate(rows, checks, vitals, mode) {
   const blocked = mode === 'failure' || count('Failed') || count('Skipped') ||
     gates.some(g => g.status === 'Failed' || (!local && g.status === 'Missing'))
   const state = blocked ? 'Blocked' : local || count('Flaky') || checks.retry ? 'Review' : 'Ready'
-  return { state, gates, integrity, total: rows.length, passed: count('Passed'), failed: count('Failed'),
+  return { state, gates, integrity, load, total: rows.length, passed: count('Passed'), failed: count('Failed'),
     skipped: count('Skipped'), flaky: count('Flaky'), seconds: Math.round(rows.reduce((n,r) => n + r.time, 0)) }
 }
 
@@ -76,7 +98,8 @@ async function generate() {
   const rows = JSON.parse(readFileSync(0,'utf8'))
   const mode = env.CROWPAY_REPORT_MODE
   const checks = JSON.parse(env.CROWPAY_CHECKS || '{}')
-  const report = evaluate(rows, checks, read('frontend/playwright-report/vitals.json'), mode)
+  const report = evaluate(rows, checks, read('frontend/playwright-report/vitals.json'), mode,
+    read('frontend/playwright-report/load/results.json'))
   report.history = []
   if (mode !== 'local') {
     const run = env.GITHUB_RUN_ID
@@ -109,6 +132,13 @@ async function generate() {
         '', report.total + ' tests · ' + report.passed + ' passed · ' + report.failed + ' failed · ' + report.skipped + ' skipped · ' + report.flaky + ' flaky · ' + report.seconds + ' s test time',
         '', '| Gate | Requirement | Result | Status |','|---|---|---|---|',
         ...report.gates.map(g => '| '+[g.label,g.rule,g.result || '—',g.status].join(' | ')+' |'),
+        '', '### k6 payment load', '',
+        '| Clients | Requests | Req/s | Median | p95 | p99 | Transfer p95 | HTTP errors | Failed checks |',
+        '|---|---|---|---|---|---|---|---|---|',
+        ...report.load.stages.map(s => '| ' + [s.clients,s.requests,s.rps.toFixed(1),
+          ...[s.median,s.p95,s.p99,s.transferP95].map(v => v.toFixed(1) + ' ms'),
+          (100*s.errorRate).toFixed(2) + '%',s.failures].join(' | ') + ' |'),
+        '', 'Post-load verification: ' + (report.load.balanced ? '160 transfers reconciled' : 'Unverified'),
         '', '### Financial Integrity', '',
         ...report.integrity.map(s => '- **' + s.status + '** · ' + s.label + ' — ' + s.rule),
         '', '[Main dashboard](https://trancemeli.github.io/CrowPay/) · [Test guide](' + repo + '/blob/' + sha + '/test.md)', ''

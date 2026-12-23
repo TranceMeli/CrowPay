@@ -599,3 +599,9 @@ Local checks covered six payment unit tests, three gate tests, sign-in accessibi
 The [financial integrity suite](test.md#financial-integrity) checks that simultaneous actions cannot spend the same funds twice. A separate PostgreSQL schema lets transactions commit across threads. Every scenario checks stored balances against the ledger, checks for negative balances and verifies both sides of each posting.
 
 All ten scenarios passed locally. With €50 available, exactly 50 of 100 simultaneous €1 transfers succeeded. Reconciliation identified a deliberately introduced €1 difference before rollback. The release rules rejected missing, duplicate, skipped, flaky and failed results. Edge checks covered the dashboard cards and filtered test list at 320, 768 and 1440 px.
+
+### 74. Measure payment latency under concurrent load
+
+The [k6 suite](test.md#payment-load-with-k6) measures API latency and throughput while 1, 5 and 10 clients share one wallet. The dashboard and Actions summary show each stage separately so slow writes remain visible. Missing results, excessive latency, errors and reconciliation failures block release.
+
+The local run passed 640 response checks and reconciled 160 transfers after 160 retries. Five release-rule tests passed. Edge verified the three load cards and existing test filters at 320, 768 and 1440 px.

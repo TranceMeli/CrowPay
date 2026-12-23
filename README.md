@@ -23,4 +23,4 @@ Try the [first payment tutorial](docs/tutorials/first-payment-and-payout.md) to 
 
 ## Development history
 
-Ten [financial integrity checks](test.md#financial-integrity) guard against duplicate bookings, overdrafts and ledger drift. All ten passed against an isolated PostgreSQL database. The dashboard blocks release if any required result is missing or unreliable. [Full development history](README.full.md#how-the-project-took-shape)
+The [k6 load test](test.md#payment-load-with-k6) checks payment latency and duplicate prevention under contention. In the local verification run, 640 API requests produced exactly 160 transfers and all wallet balances matched the ledger. [Full development history](README.full.md#how-the-project-took-shape)
