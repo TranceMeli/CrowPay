@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { faCrow } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { CircleCheck, List, LogOut, ReceiptText, Send, Shield, ShoppingBag, Store, User, Wallet } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Bell, CircleCheck, Eye, EyeOff, Landmark, List, LogOut, Plus, ReceiptText, Send, Shield, ShoppingBag, Store, User, Wallet } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { findRecipient, loadSession, redeemVoucher, sendTransfer, signOut, type Profile } from './services/session'
 import './App.css'
@@ -20,9 +20,9 @@ const transferDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', tim
 const merchantRoles = { OWNER: 'Merchant owner', MANAGER: 'Merchant manager', EMPLOYEE: 'Merchant employee' }
 const MerchantArea = lazy(() => import('./MerchantArea'))
 const navigation = [
-  ['wallet', 'Wallet', Wallet], ['send', 'Send money', Send], ['checkout', 'Checkout', ShoppingBag],
-  ['activity', 'Activity', List], ['requests', 'Payment requests', ReceiptText], ['account', 'Account', User],
-  ['merchant', 'Merchant', Store],
+  ['wallet', 'Wallet', Wallet], ['send', 'Send money', Send],
+  ['activity', 'Activity', List], ['requests', 'Payment requests', ReceiptText],
+  ['checkout', 'Checkout', ShoppingBag], ['account', 'Account', User], ['merchant', 'Merchant', Store],
 ] as const
 type Page = typeof navigation[number][0] | 'admin' | 'receipt'
 
@@ -31,6 +31,9 @@ function App() {
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [visible, setVisible] = useState(false)
+  const [masked, setMasked] = useState(false)
+  const [bankKind, setBankKind] = useState<'DEPOSIT' | 'WITHDRAWAL'>('DEPOSIT')
+  const bankDetails = useRef<HTMLDetailsElement>(null)
   const [accessView, setAccessView] = useState<AccessView>('login')
   const [accessNotice, setAccessNotice] = useState('')
   const [voucherMessage, setVoucherMessage] = useState('')
@@ -58,7 +61,10 @@ function App() {
   }
 
   useEffect(() => {
-    if (signedIn) appContent.current?.focus()
+    if (signedIn) {
+      appContent.current?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
   }, [pathname, signedIn])
 
   const updateMerchantRequests = useCallback(({ merchant, canRequestPayment, sentRequests }: Pick<Profile, 'merchant' | 'canRequestPayment' | 'sentRequests'>) => {
@@ -107,6 +113,8 @@ function App() {
   }
 
   function clearSession(notice = '') {
+    setMasked(false)
+    setBankKind('DEPOSIT')
     setProfile(null)
     setVoucherMessage('')
     setVoucherError('')
@@ -202,10 +210,25 @@ function App() {
     redemptionInput.current.focus()
   }
 
-  function openVoucherPurchase() {
-    if (!purchaseDetails.current) return
-    purchaseDetails.current.open = true
-    purchaseDetails.current.querySelector('summary')?.focus()
+  function openBank(kind: typeof bankKind) {
+    setBankKind(kind)
+    const details = bankDetails.current
+    if (!details) return
+    details.open = true
+    details.querySelector('summary')?.focus()
+    details.scrollIntoView({ block: 'center' })
+  }
+
+  function sendAgain(username: string) {
+    const form = transferForm.current
+    if (!form) return
+    setTransfer(null)
+    setTransferError('')
+    setTransferField(null)
+    form.reset()
+    const field = form.elements.namedItem('recipient')
+    if (field instanceof HTMLInputElement) field.value = username
+    navigate('send')
   }
 
   async function refreshWallet() {
@@ -222,6 +245,9 @@ function App() {
 
   const pendingRequests = profile?.paymentRequests === 'unavailable' ? null
     : profile?.paymentRequests.filter(item => item.status === 'PENDING') ?? []
+  const recipients = Array.isArray(profile?.history)
+    ? [...new Set(profile.history.filter(item => item.direction === 'OUTGOING').map(item => item.counterpartyName))].slice(0, 4)
+    : []
 
   const recent = profile ? [
     ...(Array.isArray(profile.history) ? profile.history.map(item => ({
@@ -237,8 +263,8 @@ function App() {
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 3) : []
 
   return <div className={profile ? 'shell app-shell' : 'shell'}>
-    <div className="shell-rail">
-    <aside className="brand">
+    <header className={profile ? 'payment-header' : 'shell-rail'}>
+    <div className={profile ? 'header-inner' : 'brand'}>
       <div className="wordmark">
         <span className="wordmark-icon" aria-hidden="true">
           <FontAwesomeIcon icon={faCrow} />
@@ -246,8 +272,15 @@ function App() {
         CrowPay
       </div>
       {profile ? <>
-        <section className="signed-in-account" aria-label="Signed-in account">
-          <span>Signed in as</span>
+        <div className="account-tools">
+        <button type="button" className="notification" disabled={busy} onClick={() => navigate('requests')}
+          aria-label={pendingRequests ? `Payment notifications, ${pendingRequests.length} open` : 'Payment notifications'}>
+          <Bell aria-hidden="true" />
+          {!!pendingRequests?.length && <span>{pendingRequests.length}</span>}
+        </button>
+        <button type="button" className="profile-link" disabled={busy} onClick={() => navigate('account')}>
+        <span className="avatar">{profile.username.slice(0, 2).toUpperCase()}</span>
+        <span className="signed-in-account">
           <strong>{profile.username}</strong>
           {profile.role === 'ADMIN' && <span>Administrator</span>}
           {profile.role === 'USER' && (!profile.merchant || profile.merchant === 'unavailable') &&
@@ -257,42 +290,68 @@ function App() {
             {profile.merchant.status !== 'APPROVED' &&
               <span>{profile.merchant.status === 'PENDING' ? 'Application pending' : 'Application rejected'}</span>}
           </>}
-        </section>
+        </span>
+        </button>
+        <button type="button" className="nav-signout" aria-label="Sign out" title="Sign out" disabled={busy} onClick={logout}>
+          <LogOut className="app-icon" aria-hidden="true" />
+        </button>
+        </div>
         <nav className="app-nav" aria-label="Main navigation">
-          {navigation.map(([id, label, Icon]) => <button key={id} type="button" disabled={busy}
+          <div className="primary-nav">
+          {navigation.slice(0, 4).map(([id, label, Icon]) => <button key={id} type="button" disabled={busy} aria-label={label}
             aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
-            <Icon className="app-icon" aria-hidden="true" focusable="false" />{label}
+            <Icon className="app-icon" aria-hidden="true" />{id === 'requests' ? 'Requests' : id === 'send' ? 'Send' : label}
+          </button>)}
+          </div>
+          <div className="secondary-nav">
+          {navigation.slice(4).map(([id, label, Icon]) => <button key={id} type="button" disabled={busy}
+            aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
+            <Icon className="app-icon" aria-hidden="true" />{label}
           </button>)}
           {profile.role === 'ADMIN' && <button type="button" disabled={busy}
             aria-current={page === 'admin' ? 'page' : undefined} onClick={() => navigate('admin')}>
             <Shield className="app-icon" aria-hidden="true" focusable="false" />Administration
           </button>}
+          </div>
         </nav>
-        <button type="button" className="nav-signout" disabled={busy} onClick={logout}>
-          <LogOut className="app-icon" aria-hidden="true" focusable="false" />Sign out
-        </button>
       </> : <div className="brand-copy"><h2>Your CrowPay account</h2></div>}
-    </aside>
     </div>
+    </header>
     <div className="shell-body">
     <main ref={appContent} tabIndex={-1} className="content" aria-label="Your account">
       {profile ? <div className="panel">
         <section hidden={page !== 'wallet'} aria-labelledby="wallet-title">
-          <h1 id="wallet-title">Your wallet</h1>
-          <div className="wallet-grid">
+          <h1 id="wallet-title" aria-label="Your wallet">Hi, {profile.username}</h1>
             <section className="wallet-hero" aria-labelledby="personal-wallet-title">
-              <h2 id="personal-wallet-title">Personal wallet</h2>
+              <div>
+              <div className="balance-title"><h2 id="personal-wallet-title">Personal wallet</h2>
+                <button type="button" aria-label={masked ? 'Show balances' : 'Hide balances'} onClick={() => setMasked(!masked)}>
+                  {masked ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
               <p className="wallet-balance">{profile.wallet === 'unavailable' ? 'Balance unavailable'
-                : profile.wallet ? euros(profile.wallet.balance) : 'No personal wallet'}</p>
+                : profile.wallet ? masked ? '••••••' : euros(profile.wallet.balance) : 'No personal wallet'}</p>
               {profile.wallet === 'unavailable'
                 ? <button type="button" className="primary" disabled={busy} onClick={refreshWallet}>Retry wallet balance</button>
-                : profile.wallet && <>
-                  <p>Available for transfers and payments</p>
-                  <div className="wallet-actions">
-                    <button type="button" className="primary" disabled={busy} onClick={() => navigate('send')}>Send money</button>
-                    <button type="button" className="text-button" disabled={busy} onClick={openVoucherPurchase}>Choose a voucher</button>
-                  </div>
-                </>}
+                : profile.wallet && <p>Available for transfers and payments</p>}
+              </div>
+              {profile.role === 'USER' && <div className="wallet-actions">
+                <button type="button" disabled={busy} onClick={() => navigate('send')}><ArrowUpRight />Send</button>
+                <button type="button" disabled={busy} onClick={() => navigate('requests')}><ArrowDownLeft />{profile.canRequestPayment ? 'Request' : 'Requests'}</button>
+                <button type="button" disabled={busy} onClick={() => openBank('DEPOSIT')}><Plus />Add money</button>
+                <button type="button" disabled={busy} onClick={() => openBank('WITHDRAWAL')}><Landmark />Withdraw</button>
+              </div>}
+            </section>
+          <div className="wallet-grid">
+            <div className="wallet-column">
+            <section className="wallet-card transfer-history" aria-labelledby="recent-activity-title">
+              <div className="section-heading"><h2 id="recent-activity-title">Recent activity</h2>
+                <button type="button" className="text-button" onClick={() => navigate('activity')}>View all</button></div>
+              {recent.length ? <ul>{recent.map(item => <li key={item.id}>
+                <span className="avatar" aria-hidden="true">{item.name.slice(0, 2).toUpperCase()}</span>
+                <div><strong>{item.name}</strong><time dateTime={item.date}>{item.detail} · {transferDate.format(new Date(item.date))}</time></div>
+                <strong className={item.amount.startsWith('+') ? 'incoming' : ''}>{item.amount}</strong>
+              </li>)}</ul> : <p>No recent payments or transfers.</p>}
             </section>
             <section className="wallet-card wallet-merchants" aria-labelledby="merchant-wallet-title">
               <h2 id="merchant-wallet-title">Merchant balances</h2>
@@ -302,27 +361,32 @@ function App() {
               </> : profile.merchantBalances.length === 0 ? <p>Redeem a merchant voucher to add your first merchant balance.</p>
                 : <ul>{profile.merchantBalances.map(balance => <li className="merchant-wallet" key={balance.merchantId}>
                   <span>{balance.merchantName}<small>Available at {balance.merchantName}</small></span>
-                  <strong>{euros(balance.balance)}</strong>
+                  <strong>{masked ? '••••••' : euros(balance.balance)}</strong>
                 </li>)}</ul>}
             </section>
-            <section className="wallet-card transfer-history" aria-labelledby="recent-activity-title">
-              <div className="section-heading"><h2 id="recent-activity-title">Recent activity</h2>
-                <button type="button" className="text-button" onClick={() => navigate('activity')}>View activity</button></div>
-              {recent.length ? <ul>{recent.map(item => <li key={item.id}>
-                <div><strong>{item.name}</strong><time dateTime={item.date}>{item.detail} · {transferDate.format(new Date(item.date))}</time></div>
-                <strong>{item.amount}</strong>
-              </li>)}</ul> : <p>No recent payments or transfers.</p>}
-            </section>
+            </div>
+            <div className="wallet-column">
+            {profile.role === 'USER' && <section className="wallet-card" aria-label="Send again">
+              <h2>Send again</h2>
+              <div className="contacts">
+                <button type="button" disabled={busy} onClick={() => navigate('send')}><span className="avatar"><Plus /></span>New</button>
+                {recipients.map(name => <button type="button" key={name} disabled={busy} onClick={() => sendAgain(name)}>
+                  <span className="avatar">{name.slice(0, 2).toUpperCase()}</span>{name}
+                </button>)}
+              </div>
+              {!recipients.length && <p>Your recent recipients will appear here.</p>}
+            </section>}
             <section className="wallet-card wallet-requests" aria-labelledby="wallet-requests-title">
               <h2 id="wallet-requests-title">Open payment requests</h2>
               {pendingRequests === null ? <p>Payment requests are unavailable.</p>
                 : pendingRequests.length ? <>
                   <ul>{pendingRequests.slice(0, 3).map(item => <li key={item.id}>
-                    <span>{item.merchantName}</span><strong>{euros(item.amount)}</strong>
+                    <span>{item.merchantName}<small>{item.description}</small></span><strong>{euros(item.amount)}</strong>
                   </li>)}</ul>
-                  <button type="button" className="text-button" onClick={() => navigate('requests')}>View payment requests</button>
+                  <button type="button" className="primary" onClick={() => navigate('requests')}>View payment requests</button>
                 </> : <p>You have no payments to review.</p>}
             </section>
+            </div>
           </div>
           {profile.role === 'USER' && <VoucherPurchase shops={profile.shops} busy={busy} setBusy={setBusy}
             detailsRef={purchaseDetails} onUseCode={usePurchasedVoucher} />}
@@ -337,7 +401,8 @@ function App() {
             </form>
             {voucherMessage && <p role="status">{voucherMessage}</p>}
           </details>
-          {profile.role === 'USER' && <CustomerBank busy={busy} setBusy={setBusy}
+          {profile.role === 'USER' && <CustomerBank busy={busy} setBusy={setBusy} detailsRef={bankDetails}
+            kind={bankKind} setKind={setBankKind}
             updateWallet={wallet => setProfile(current => current && { ...current, wallet })} />}
         </section>
         <section hidden={page !== 'send'} aria-labelledby="send-money">

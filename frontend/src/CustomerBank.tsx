@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { euros } from './paymentDisplay'
 import { loadCustomerBank, moveCustomerBankFunds, startCustomerBankVerification, verifyCustomerBank,
   type Profile } from './services/session'
@@ -8,7 +8,10 @@ type Account = components['schemas']['CustomerBankAccount']
 type Transaction = components['schemas']['CustomerBankTransaction']
 const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function CustomerBank({ busy, setBusy, updateWallet }: {
+export default function CustomerBank({ busy, setBusy, updateWallet, detailsRef, kind, setKind }: {
+  detailsRef: RefObject<HTMLDetailsElement | null>
+  kind: Transaction['kind']
+  setKind: (kind: Transaction['kind']) => void
   busy: boolean
   setBusy: (busy: boolean) => void
   updateWallet: (wallet: Profile['wallet']) => void
@@ -78,7 +81,7 @@ export default function CustomerBank({ busy, setBusy, updateWallet }: {
     })
   }
 
-  return <details className="wallet-card wallet-voucher" onToggle={event => {
+  return <details ref={detailsRef} className="wallet-card wallet-voucher" onToggle={event => {
     setOpen(event.currentTarget.open)
     setError('')
   }}>
@@ -103,7 +106,8 @@ export default function CustomerBank({ busy, setBusy, updateWallet }: {
         </form>}
       </> : <form onSubmit={move}>
         <label htmlFor="customer-bank-kind">Bank transaction</label>
-        <select id="customer-bank-kind" name="kind">
+        <select id="customer-bank-kind" name="kind" value={kind}
+          onChange={event => setKind(event.target.value === 'WITHDRAWAL' ? 'WITHDRAWAL' : 'DEPOSIT')}>
           <option value="DEPOSIT">Deposit into personal wallet</option>
           <option value="WITHDRAWAL">Withdraw to demo bank account</option>
         </select>

@@ -128,7 +128,15 @@ test('reviews a merchant, pays a request once, and blocks the buyer', async ({ b
     await expect(sent).toContainText('Pending')
     await signIn(buyer, 'BrowserBuyer')
     const originalViewport = buyer.viewportSize()!
-    await buyer.setViewportSize({ width: 320, height: 900 })
+    for (const width of [1440, 768, 320]) {
+      await buyer.setViewportSize({ width, height: 900 })
+      await expect(buyer.getByRole('button', { name: 'Add money' })).toBeVisible()
+      await expect(buyer.getByRole('button', { name: 'Hide balances' })).toBeVisible()
+      expect(await buyer.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
+    }
+    await buyer.getByRole('button', { name: 'Hide balances' }).click()
+    await expect(buyer.getByRole('region', { name: 'Personal wallet' })).toContainText('••••••')
+    await buyer.getByRole('button', { name: 'Show balances' }).click()
     await expect(buyer.getByRole('region', { name: 'Open payment requests' })).toContainText('Browser Loop Meadow')
     expect(await buyer.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
     await buyer.setViewportSize(originalViewport)
@@ -297,7 +305,7 @@ test('reviews a merchant, pays a request once, and blocks the buyer', async ({ b
     const bankPath = api + '/wallet/bank-account'
     const deposit = { requestId: '539a9270-ea11-48ec-ac3e-83c3410e7e32', kind: 'DEPOSIT', amount: '5.00' }
     expect((await request.post(bankPath + '/transactions', { headers: buyerAuth, data: deposit })).status()).toBe(409)
-    await buyer.getByText('Simulated personal bank account', { exact: true }).click()
+    await buyer.getByRole('button', { name: 'Add money' }).click()
     await buyer.getByRole('button', { name: 'Generate bank test code' }).click()
     const bankCode = await buyer.getByText('Bank test code', { exact: false }).filter({ has: buyer.locator('code') }).locator('code').innerText()
     await buyer.getByLabel('Bank verification code').fill(bankCode)
@@ -305,7 +313,8 @@ test('reviews a merchant, pays a request once, and blocks the buyer', async ({ b
     await buyer.getByLabel('Bank amount (EUR)').fill('10.00')
     await buyer.getByRole('button', { name: 'Simulate bank transaction' }).click()
     await expect(buyer.getByText('Bank deposit', { exact: true })).toBeVisible()
-    await buyer.getByLabel('Bank transaction', { exact: true }).selectOption('WITHDRAWAL')
+    await buyer.getByRole('button', { name: 'Withdraw', exact: true }).click()
+    await expect(buyer.getByLabel('Bank transaction', { exact: true })).toHaveValue('WITHDRAWAL')
     await buyer.getByLabel('Bank amount (EUR)').fill('3.00')
     await buyer.getByRole('button', { name: 'Simulate bank transaction' }).click()
     await expect(buyer.getByText('Bank withdrawal', { exact: true })).toBeVisible()
@@ -414,10 +423,10 @@ test('reviews a merchant, pays a request once, and blocks the buyer', async ({ b
       const footer = operator.getByRole('contentinfo')
       await footer.scrollIntoViewIfNeeded()
       await expect(footer.getByRole('link', { name: 'Privacy notice' })).toBeInViewport()
-      await expect(operator.getByRole('button', { name: 'Sign out' })).toBeInViewport()
-      expect(await operator.locator('.shell-rail').evaluate((rail) =>
-        Math.abs(rail.getBoundingClientRect().bottom - rail.parentElement!.getBoundingClientRect().bottom),
-      )).toBeLessThan(1)
+      const walletLink = operator.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Wallet' })
+      if (width <= 800) await expect(walletLink).toBeInViewport()
+      await walletLink.scrollIntoViewIfNeeded()
+      await expect(walletLink).toBeInViewport()
     }
     await operator.setViewportSize(operatorViewport)
     expect((await (await request.get(api + '/wallet', { headers: buyerAuth })).json()).balance).toBe('37.00')

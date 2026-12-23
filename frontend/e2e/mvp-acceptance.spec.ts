@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 const description = 'MVP acceptance cancellation'
-const evidence = resolve('../docs/screenshots')
+const evidence = resolve(process.env.CROWPAY_SCREENSHOT_DIR ?? '../docs/screenshots')
 const seed = resolve('../backend/backend/src/main/resources/db/demo/V999999__seed_isolated_demo.sql')
 
 function database(...args: string[]) {
@@ -41,6 +41,14 @@ test('accepts the simulated customer, merchant, and admin journey @mvp-acceptanc
   await signIn(customer, 'demo-alex')
   const personalWallet = customer.getByRole('region', { name: 'Personal wallet' })
   await expect(personalWallet).toContainText('€75.00')
+  const startingViewport = customer.viewportSize()!
+  for (const [view, width, height] of [['desktop', 1440, 900], ['tablet', 768, 1024], ['mobile', 390, 844]] as const) {
+    await customer.setViewportSize({ width, height })
+    await expect(customer.getByRole('button', { name: 'View payment requests' })).toBeVisible()
+    expect(await customer.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
+    await customer.screenshot({ path: resolve(evidence, `everyday-${view}.png`), animations: 'disabled' })
+  }
+  await customer.setViewportSize(startingViewport)
   await customer.getByText('Redeem a voucher', { exact: true }).click()
   const code = customer.getByLabel('Voucher code', { exact: true })
   const redeem = customer.getByRole('button', { name: 'Redeem voucher' })
@@ -97,6 +105,9 @@ test('accepts the simulated customer, merchant, and admin journey @mvp-acceptanc
   await expect(credit).toContainText('Loop Meadow')
   await expect(credit).toContainText('€20.00')
   await capture(customer, 'wallet')
+  await customer.getByRole('region', { name: 'Send again' }).getByRole('button', { name: /demo-sam/ }).click()
+  await expect(customer.getByLabel('Recipient username or CrowPay ID')).toHaveValue('demo-sam')
+  await expect(customer.getByLabel('Amount (EUR)', { exact: true })).toHaveValue('')
   await open(customer, 'Activity')
   const personalHistory = customer.getByRole('list', { name: 'Personal transactions' })
   await expect(personalHistory.getByRole('listitem')).toHaveCount(4)

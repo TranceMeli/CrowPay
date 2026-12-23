@@ -12,9 +12,7 @@ export default defineConfig(({ mode }) => ({
     strictPort: true,
     proxy: { '/api': `http://127.0.0.1:${process.env.CROWPAY_API_PORT ?? '8082'}` },
   },
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
-  },
+  // The floating devtools dock overlaps the mobile wallet tab.
+  devtools: false,
   plugins: [react()],
 }))

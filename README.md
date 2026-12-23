@@ -10,28 +10,39 @@
 [![Vite](https://img.shields.io/badge/Vite-6248C7?style=for-the-badge&logo=vite&logoColor=white)](frontend/vite.config.ts)
 [![Playwright](https://img.shields.io/badge/Playwright-236846?style=for-the-badge)](frontend/playwright.config.ts)
 
-CrowPay is a learning project where customers, merchants, and administrators can explore simulated EUR wallets, payments, and payouts with Spring Boot, PostgreSQL, and React.
+CrowPay is a full-stack payment simulator built with Spring Boot, PostgreSQL and React. Customers can send money and pay merchants, merchants can request payments and simulate payouts, and administrators can trace transactions in a double-entry ledger. All funds and bank operations are simulated.
 
-[CrowPay documentation](docs/crowpay.md) · [Demo quickstart and test accounts](docs/demo-quickstart.md) · [MIT License](LICENSE)
-
-The [customer banking workflow](docs/crowpay.md#mvp-customer-banking) simulates deposits and withdrawals for the personal wallet.
+[Project overview](README.short.md) · [CrowPay documentation](docs/crowpay.md) · [Demo quickstart and test accounts](docs/demo-quickstart.md) · [MIT License](LICENSE)
 
 ## Preview
 
-![CrowPay customer dashboard with the personal wallet, Loop Meadow credit, a full-height sidebar, and the footer](docs/screenshots/crowpay-preview.png)
+The **Everyday Payments** wallet keeps **Send**, **Requests**, **Add money** and **Withdraw** next to the personal balance. Merchant credit appears separately because it can only be spent with the issuing merchant.
+
+![CrowPay Everyday Payments dashboard with wallet actions, recent activity and merchant credit](docs/screenshots/crowpay-preview.png)
+
+<details>
+<summary>Compare tablet and mobile layouts</summary>
+
+At 800 px and below, **Wallet**, **Send**, **Activity** and **Requests** move to a fixed bottom bar. Account and role-specific tools stay in the header.
+
+<p>
+  <img src="docs/screenshots/everyday-tablet.png" width="48%" alt="Tablet wallet at 768 pixels with bottom navigation">
+  <img src="docs/screenshots/everyday-mobile.png" width="30%" alt="Mobile wallet at 390 pixels with actions below the balance">
+</p>
+
+</details>
 
 ## Quickstart
 
 1. Install the project JDK, Node.js, and PostgreSQL on Windows. Set up the database and start the application using the [demo quickstart](docs/demo-quickstart.md).
 2. Sign in as `demo-alex` using the demo password. In a fresh demo, Wallet shows €75 in the personal wallet, €25 in Loop Meadow credit, and a €30 payment request.
-3. Follow the [first payment and payout tutorial](docs/tutorials/first-payment-and-payout.md) to confirm the request and view the payout receipt.
+3. Open **Requests** to review the €30 Loop Meadow payment. With the starting balances, €25 comes from merchant credit and €5 from the personal wallet. Follow the [first payment and payout tutorial](docs/tutorials/first-payment-and-payout.md) to confirm the request and view the payout receipt.
 
 ## Features
 
-- Personal and company wallets, merchant credit, and simulated vouchers.
-- Transfers, checkout, payment requests, and a double-entry ledger.
-- Merchant applications, fictional bank verification, simulated payouts, and company history.
-- Administrator review, account and merchant blocks, payment limits, and audit records.
+- **Customers** can hide balances, redeem vouchers, pay at checkout and [simulate deposits and withdrawals](docs/crowpay.md#mvp-customer-banking). **Send again** selects a recent recipient and leaves the amount blank.
+- **Merchants** can apply for approval, verify a fictional bank account, track payment requests and review company payments and payouts.
+- **Administrators** can review applications, block accounts or merchants, manage vouchers and inspect ledger entries and audit records.
 
 ## Documentation
 
@@ -39,6 +50,7 @@ The [customer banking workflow](docs/crowpay.md#mvp-customer-banking) simulates 
 - [How-to guides](docs/crowpay.md#common-tasks)
 - [API reference](docs/reference/api.md) and [configuration reference](docs/reference/configuration.md)
 - [Architecture and design explanation](docs/explanation/architecture.md)
+- [Test results](test.md) and [responsive layout checks](test.md#everyday-payments)
 - [Contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md)
 
 ## Run the backend locally
@@ -545,3 +557,17 @@ The root ignore rules cover local environment files, IDE metadata, logs, test re
 The desktop sidebar background extends to the end of long pages, while the navigation remains visible during scrolling. On mobile, the navigation sits above the content. The login and signed-in routes share a footer with privacy, cookie, legal notice, demo use, documentation, and project support links.
 
 The frontend build, ESLint, and both regular Edge scenarios passed. The browser checks covered footer visibility at 320, 768, and 1440 px, and the full-height sidebar on long pages at desktop and tablet widths. All four local footer destinations were opened in Edge, and the README preview was refreshed from the running demo.
+
+### 65. Add a short project overview
+
+The short README gives readers a quick view of CrowPay's roles, demo setup, and key resources. Its local links and screenshot path were checked, and the sample balances were compared with the demo quickstart. [Short README](README.short.md)
+
+### 67. Bring everyday payments into the wallet
+
+The wallet now puts transfers, requests and simulated bank actions next to the personal balance. Customers can hide balances or select a recent recipient to start another transfer. The main navigation moves from the header to the bottom of the screen at 800 px and below so it stays within reach.
+
+The frontend build, ESLint and both Edge regression scenarios passed. [Responsive checks](test.md#everyday-payments) covered six widths from 320 to 1440 px. They exposed a development toolbar covering the Wallet button, so the floating toolbar is disabled.
+
+### 68. Show how the wallet works across screen sizes
+
+The README now pairs the desktop preview with tablet and mobile screenshots so readers can compare navigation before running the demo. The quickstart explains how the first payment uses both balances. We verified the local file paths and screenshot dimensions and checked the payment split against the first payment tutorial.

@@ -2,6 +2,14 @@
 
 This document records backend integration tests, browser scenarios, and local smoke checks for CrowPay.
 
+## Everyday Payments
+
+Edge viewport checks covered Wallet, Send, Activity and Requests at 320, 390, 768, 820, 1024 and 1440 px. Each route opened without horizontal overflow. The browser regression suite also checks balance visibility and the selected bank action at 320, 768 and 1440 px.
+
+The MVP acceptance run passed with fresh demo fixtures. After a transfer, selecting **demo-sam** under **Send again** filled the recipient field and left the amount empty.
+
+[Desktop](docs/screenshots/crowpay-preview.png) · [Tablet](docs/screenshots/everyday-tablet.png) · [Mobile](docs/screenshots/everyday-mobile.png)
+
 ## Recorded verification
 
 The results below come from separate milestone runs. Use the [reproduction steps](#reproduce-the-runs) to run the checks against your local checkout.

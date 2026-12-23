@@ -8,15 +8,17 @@
 
 Enter your username and password on the sign-in screen. **Wallet** shows your personal CrowPay balance, merchant-specific credit, open payment requests, and recent activity in separate panels. Use **Account** to view your CrowPay ID or change your password.
 
+Use the eye icon to hide or reveal wallet balances. **Add money** and **Withdraw** open the simulated bank panel with the corresponding action selected. On smaller screens, **Wallet**, **Send**, **Activity** and **Requests** appear along the bottom.
+
 ### Send a transfer
 
-1. Open **Send money** and search for the recipient by exact username or CrowPay ID.
+1. Open **Send** and search by exact username or CrowPay ID, or select a recent recipient under **Send again**.
 2. Enter the amount and review the recipient and amount.
 3. Confirm the transfer and check **Activity** for the receipt or transaction record.
 
 ### Pay a merchant
 
-Open **Checkout** to pay an approved merchant, or open **Payment requests** to review and confirm an incoming request. Review the amount and funding sources before confirming. The receipt shows the actual amount charged to each balance.
+Open **Checkout** to pay an approved merchant, or open **Requests** to review and confirm an incoming request. Review the amount and funding sources before confirming. The receipt shows the actual amount charged to each balance.
 
 ## More customer, merchant, and admin tasks
 
