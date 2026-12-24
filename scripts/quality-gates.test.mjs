@@ -1,6 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { evaluate as decide, scenarios } from './quality-gates.mjs'
+import { summarizeCoverage, coverageSummary } from './coverage.mjs'
+
+test('JaCoCo weights subpackages by executable lines and keeps missing results distinct from zero', () => {
+  const raw = {
+    counters:{ LINE:{covered:1,total:10}, METHOD:{covered:0,total:2} },
+    packages:[
+      {name:'com/example/backend/auth/controller',counters:{LINE:{covered:1,total:1}},gaps:[]},
+      {name:'com/example/backend/auth/service',counters:{LINE:{covered:0,total:9}},
+        gaps:[{name:'Service',missed:9,total:9}]},
+    ]
+  }
+  const coverage = summarizeCoverage(raw)
+  assert.equal(coverage.groups[1].value,10)
+  assert.equal(coverage.metrics[1].value,null)
+  assert.equal(coverage.metrics[2].value,0)
+  assert.equal(coverage.gaps[0].name,'Service')
+  assert.match(coverageSummary(coverage).join('\n'),/Authentication \| 1\/10 \| 10%/)
+  assert.equal(summarizeCoverage(null),null)
+  raw.counters.LINE.total++
+  assert.throws(() => summarizeCoverage(raw), /disagree/)
+})
 
 function sampleLoad() {
   return { balanced:true, stages:[1,5,10].map(clients => ({

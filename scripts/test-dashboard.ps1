@@ -62,7 +62,9 @@ if ($Pages) {
     $template = $template.Replace('href="test.md"', "href=""$repo/blob/$env:GITHUB_SHA/test.md""")
     $output = Join-Path $site 'index.html'
 }
-$metadata = $json | node (Join-Path $PSScriptRoot 'quality-gates.mjs')
+$coverage = & (Join-Path $PSScriptRoot 'read-coverage.ps1') -Path (Join-Path $root 'backend/backend/target/site/jacoco/jacoco.xml')
+$payload = @{rows = @($results); coverage = $coverage} | ConvertTo-Json -Depth 10 -Compress
+$metadata = $payload | node (Join-Path $PSScriptRoot 'quality-gates.mjs')
 if ($LASTEXITCODE) { throw 'Could not evaluate quality gates.' }
 $html = $template.Replace('/*RESULTS*/[]', $json.Replace('<', '\u003c')).Replace('/*REPORT*/{}', $metadata.Replace('<', '\u003c'))
 [IO.File]::WriteAllText($output, $html, [Text.UTF8Encoding]::new($false))

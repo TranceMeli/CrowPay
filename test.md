@@ -24,6 +24,14 @@ One failed browser suite can run again against a new database. A case that fails
 
 This simulation deploys the report only. Application staging, production promotion, manual approval and rollback would need separate hosting and release controls.
 
+## Backend coverage
+
+Run the complete Maven suite in `backend/backend` with the test database configured. On Windows, run `./mvnw.cmd clean test`. JaCoCo 0.8.16 instruments CrowPay classes in the test JVM and writes `target/site/jacoco/index.html` and `jacoco.xml`. Return to the repository root and run `./scripts/test-dashboard.ps1`. A focused Maven run replaces the local coverage data with its own results. Use the complete suite for comparisons.
+
+The [dashboard](https://trancemeli.github.io/CrowPay/#coverage) reports line, branch, method and class coverage. Each area combines the executable lines across its Java subpackages. The ten largest class gaps are ordered by missed lines. Published runs retain up to 20 line coverage readings, omitting runs without a measurement. The proposed targets are advisory. CI requires the report files but applies no minimum percentage.
+
+The Actions summary includes the totals and area breakdown. Download the `jacoco-backend-<attempt>` artifact within 14 days, extract it and open `index.html` for line-level details. Pages receives aggregate counts and class names only. Browser tests and k6 run against separate JVMs. Frontend coverage is outside this measurement.
+
 ## Payment load with k6
 
 Run `./scripts/test-e2e.ps1 -LoadTest` from the root with the browser test prerequisites, including PostgreSQL, Java and `DB_PASSWORD`. Then run `./scripts/test-dashboard.ps1`. The runner downloads the official k6 1.6.1 archive for Windows or Linux x64 and verifies its SHA-256 checksum. It starts Spring on loopback with a disposable database, seeds demo accounts and removes the database after the run. No live service URL is accepted.

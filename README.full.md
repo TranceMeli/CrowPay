@@ -605,3 +605,9 @@ All ten scenarios passed locally. With €50 available, exactly 50 of 100 simult
 The [k6 suite](test.md#payment-load-with-k6) measures API latency and throughput while 1, 5 and 10 clients share one wallet. The dashboard and Actions summary show each stage separately so slow writes remain visible. Missing results, excessive latency, errors and reconciliation failures block release.
 
 The local run passed 640 response checks and reconciled 160 transfers after 160 retries. Five release-rule tests passed. Edge verified the three load cards and existing test filters at 320, 768 and 1440 px.
+
+### 75. Measure backend coverage with JaCoCo
+
+The [coverage panel](https://trancemeli.github.io/CrowPay/#coverage) shows which Java code the Maven suite exercises. The first local run passed 40 tests and covered 798 of 1,139 lines and 150 of 307 branches. Customer banking and merchant payouts each had 42 missed lines in their main service class. These figures exclude the separate servers used for browser and load tests.
+
+We checked the package totals against the XML report and tested aggregation with unequal package sizes. Edge verified the ten largest class gaps and responsive layout at 320, 768 and 1440 px. [Report scope and reproduction](test.md#backend-coverage)

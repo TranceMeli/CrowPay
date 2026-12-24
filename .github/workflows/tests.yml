@@ -76,7 +76,8 @@ jobs:
           npm --prefix frontend audit --audit-level=high &
           audit=$!
           backend=success
-          (cd backend/backend && sh ./mvnw -B -ntp test) || backend=failure
+          (cd backend/backend && sh ./mvnw -B -ntp test &&
+            test -s target/site/jacoco/jacoco.xml && test -s target/site/jacoco/index.html) || backend=failure
           security=success
           wait "$audit" || security=failure
           echo "security=$security" >> "$GITHUB_OUTPUT"
@@ -113,6 +114,14 @@ jobs:
             "retry":"${{ env.CROWPAY_RETRY }}"}
         shell: pwsh
         run: ./scripts/test-dashboard.ps1 -Pages -Checks ${{ job.status }}
+      - name: Save JaCoCo HTML and XML reports
+        if: ${{ !cancelled() && hashFiles('backend/backend/target/site/jacoco/index.html') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-backend-${{ github.run_attempt }}
+          path: backend/backend/target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: error
       - name: Save sanitized test report
         if: ${{ !cancelled() && steps.dashboard.outcome == 'success' }}
         uses: actions/upload-artifact@v4

@@ -23,4 +23,4 @@ Try the [first payment tutorial](docs/tutorials/first-payment-and-payout.md) to 
 
 ## Development history
 
-The [k6 load test](test.md#payment-load-with-k6) checks payment latency and duplicate prevention under contention. In the local verification run, 640 API requests produced exactly 160 transfers and all wallet balances matched the ledger. [Full development history](README.full.md#how-the-project-took-shape)
+[Backend coverage](https://trancemeli.github.io/CrowPay/#coverage) highlights gaps in the Java tests. We checked the dashboard totals against the JaCoCo report from all 40 backend tests. [Measurement scope](test.md#backend-coverage) · [Full development history](README.full.md#how-the-project-took-shape)

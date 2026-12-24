@@ -124,6 +124,29 @@
 	<build>
 		<plugins>
 			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.16</version>
+				<executions>
+					<execution>
+						<id>measure-backend-tests</id>
+						<goals><goal>prepare-agent</goal></goals>
+						<configuration>
+							<append>false</append>
+							<includes><include>com.example.backend.*</include></includes>
+						</configuration>
+					</execution>
+					<execution>
+						<id>backend-coverage</id>
+						<phase>test</phase>
+						<goals><goal>report</goal></goals>
+						<configuration>
+							<formats><format>HTML</format><format>XML</format></formats>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>

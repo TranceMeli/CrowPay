@@ -46,6 +46,24 @@ main a { color:#15604c }
 .gate { display:grid; grid-template-columns:1fr 2fr 1fr 100px; gap:10px; align-items:center; padding:11px 0; border-top:1px solid #d3ded5 }
 .gate small { font-size:14px }
 #issues:empty { display:none }
+#coverage h3 { font-size:17px; margin:20px 0 4px }
+#coverage .metrics { grid-template-columns:repeat(4,1fr) }
+#coverage a { display:inline-block; margin-top:16px }
+.coverage-row { display:grid; grid-template-columns:minmax(135px,1fr) 2fr 72px 92px 96px; gap:12px; align-items:center; padding:7px 0; font-variant-numeric:tabular-nums }
+.coverage-row small,.coverage-row b { text-align:right }
+.coverage-row .track { height:10px; background:#e4ede8; border-radius:8px; overflow:hidden }
+.track span { display:block; height:100%; background:#31746a }
+.track .below { background:#bd7411 }
+.track .met { background:#138443 }
+#coverage button { margin-top:16px; padding:10px 12px; background:#e6f4df; color:#184a3f; font:inherit; font-weight:600; border:0; border-radius:8px; cursor:pointer }
+#coverage-gaps li { overflow-wrap:anywhere; margin:5px 0 }
+#coverage-history { display:flex; flex-wrap:wrap; gap:12px }
+@media(max-width:720px) {
+  #coverage .metrics { grid-template-columns:repeat(2,1fr) }
+  .coverage-row { grid-template-columns:1fr auto; gap:4px; padding:9px 0 }
+  .coverage-row .track { grid-row:3; grid-column:1/-1 }
+  .coverage-row small:first-of-type { text-align:left }
+}
 .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px }
 .controls article { padding:14px; background:#f6faf7 }
 .controls strong { display:block; margin:9px 0 3px }
@@ -88,6 +106,11 @@ img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-pos
 <p id="context">Local snapshot · Separate report times · CI checks unavailable</p>
 <div class="metrics" id="metrics"></div>
 <section id="issues"></section>
+<section id="coverage">
+  <h2>Backend coverage · JaCoCo</h2>
+  <p>Maven tests only. Browser and k6 runs use separate servers. Line targets are advisory.</p>
+  <div id="coverage-content"></div>
+</section>
 <section id="load">
   <h2>Payment load · k6</h2>
   <p>One shared demo wallet. Each client runs 10 cycles of wallet lookup, €0.01 transfer, retry and history lookup.</p>
@@ -151,6 +174,59 @@ for (const [label,value] of Object.entries({Tests:report.total,Passed:report.pas
   Skipped:report.skipped,Flaky:report.flaky,'Test time':report.seconds + ' s'})) {
   const card = add(find('#metrics'), 'article', label)
   add(card,'b',value)
+}
+const coverage = report.coverage
+const panel = find('#coverage-content')
+if (!coverage) {
+  add(panel,'p','No JaCoCo report available for this run.')
+} else {
+  const cards = add(panel,'div','')
+  cards.className = 'metrics'
+  for (const metric of coverage.metrics) {
+    const card = add(cards,'article',metric.label)
+    add(card,'b',metric.value === null ? 'N/A' : metric.value.toFixed(1) + '%')
+    if (metric.total) add(card,'small',metric.covered + ' of ' + metric.total)
+  }
+  add(panel,'h3','Line coverage by area')
+  for (const group of coverage.groups) {
+    const row = add(panel,'div','')
+    row.className = 'coverage-row'
+    add(row,'span',group.label)
+    const track = add(row,'div','')
+    track.className = 'track'
+    const fill = add(track,'span','')
+    fill.style.width = group.value + '%'
+    if (group.target) fill.className = group.covered * 100 >= group.target * group.total ? 'met' : 'below'
+    add(row,'b',group.value.toFixed(1) + '%')
+    add(row,'small',group.covered + ' / ' + group.total)
+    add(row,'small',group.target ? 'Target ' + group.target + '%' : 'No target')
+  }
+  if (coverage.gaps.length) {
+    const toggle = add(panel,'button','Largest gaps by class')
+    const gaps = add(panel,'ol','')
+    gaps.id = 'coverage-gaps'
+    gaps.hidden = true
+    toggle.setAttribute('aria-controls',gaps.id)
+    toggle.setAttribute('aria-expanded','false')
+    toggle.onclick = () => {
+      gaps.hidden = !gaps.hidden
+      toggle.setAttribute('aria-expanded',String(!gaps.hidden))
+    }
+    for (const gap of coverage.gaps) {
+      add(gaps,'li',gap.name + ' · ' + gap.area + ' · ' + gap.missed + ' of ' + gap.total + ' lines missed')
+    }
+  }
+  if (report.run) {
+    add(panel,'h3','Line coverage history')
+    const history = add(panel,'div','')
+    history.id = 'coverage-history'
+    for (const entry of report.history.slice().reverse().filter(e => e.lines != null)) {
+      add(history,'a','#' + entry.number + '.' + entry.attempt + ' · ' + entry.lines.toFixed(1) + '%').href =
+        repo + '/actions/runs/' + entry.id + '/attempts/' + entry.attempt
+    }
+  }
+  add(panel,'a',report.run ? 'Find the JaCoCo artifact in GitHub Actions' : 'Open the annotated JaCoCo report').href =
+    report.run ? runUrl + '#artifacts' : 'backend/backend/target/site/jacoco/index.html'
 }
 const load = report.load
 add(find('#load h2'),'mark',load.status).className = load.status

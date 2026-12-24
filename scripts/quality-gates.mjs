@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { summarizeCoverage, coverageSummary } from './coverage.mjs'
 
 const env = process.env
 const root = new URL('../', import.meta.url)
@@ -95,11 +96,12 @@ export function evaluate(rows, checks, vitals, mode, rawLoad) {
 }
 
 async function generate() {
-  const rows = JSON.parse(readFileSync(0,'utf8'))
+  const { rows, coverage } = JSON.parse(readFileSync(0,'utf8'))
   const mode = env.CROWPAY_REPORT_MODE
   const checks = JSON.parse(env.CROWPAY_CHECKS || '{}')
   const report = evaluate(rows, checks, read('frontend/playwright-report/vitals.json'), mode,
     read('frontend/playwright-report/load/results.json'))
+  report.coverage = summarizeCoverage(coverage)
   report.history = []
   if (mode !== 'local') {
     const run = env.GITHUB_RUN_ID
@@ -117,13 +119,15 @@ async function generate() {
             const { id, number, attempt, total, passed, flaky } = row
             if (/^\d+$/.test(String(id)) && [number,attempt,total,passed,flaky].every(n => Number.isSafeInteger(n) && n >= 0)
                 && passed + flaky <= total && !(id === run && attempt === report.attempt)) {
-              report.history.push({ id: String(id), number, attempt, total, passed, flaky })
+              const lines = Number.isFinite(row.lines) && row.lines >= 0 && row.lines <= 100 ? row.lines : null
+              report.history.push({ id: String(id), number, attempt, total, passed, flaky, lines })
             }
           }
         }
       } catch { console.error('Previous Pages history unavailable.') }
     }
-    report.history.push({ id: run, number: report.number, attempt, total: report.total, passed: report.passed, flaky: report.flaky })
+    report.history.push({ id: run, number: report.number, attempt, total: report.total, passed: report.passed,
+      flaky: report.flaky, lines: report.coverage?.metrics[0].value ?? null })
     writeFileSync(file('_site/history.json'), JSON.stringify(report.history))
     if (env.GITHUB_STEP_SUMMARY) {
       const summary = [
@@ -132,6 +136,7 @@ async function generate() {
         '', report.total + ' tests · ' + report.passed + ' passed · ' + report.failed + ' failed · ' + report.skipped + ' skipped · ' + report.flaky + ' flaky · ' + report.seconds + ' s test time',
         '', '| Gate | Requirement | Result | Status |','|---|---|---|---|',
         ...report.gates.map(g => '| '+[g.label,g.rule,g.result || '—',g.status].join(' | ')+' |'),
+        ...coverageSummary(report.coverage),
         '', '### k6 payment load', '',
         '| Clients | Requests | Req/s | Median | p95 | p99 | Transfer p95 | HTTP errors | Failed checks |',
         '|---|---|---|---|---|---|---|---|---|',
