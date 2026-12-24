@@ -23,4 +23,4 @@ Try the [first payment tutorial](docs/tutorials/first-payment-and-payout.md) to 
 
 ## Development history
 
-[Backend coverage](https://trancemeli.github.io/CrowPay/#coverage) highlights gaps in the Java tests. We checked the dashboard totals against the JaCoCo report from all 40 backend tests. [Measurement scope](test.md#backend-coverage) · [Full development history](README.full.md#how-the-project-took-shape)
+Seven [voucher lifecycle tests](test.md#voucher-lifecycle) brought voucher line coverage to 100%. All 68 backend tests passed locally. Maven and the dashboard now enforce at least 80% backend line coverage. [Measurement scope](test.md#backend-coverage) · [Full development history](README.full.md#how-the-project-took-shape)

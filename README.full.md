@@ -611,3 +611,15 @@ The local run passed 640 response checks and reconciled 160 transfers after 160 
 The [coverage panel](https://trancemeli.github.io/CrowPay/#coverage) shows which Java code the Maven suite exercises. The first local run passed 40 tests and covered 798 of 1,139 lines and 150 of 307 branches. Customer banking and merchant payouts each had 42 missed lines in their main service class. These figures exclude the separate servers used for browser and load tests.
 
 We checked the package totals against the XML report and tested aggregation with unequal package sizes. Edge verified the ten largest class gaps and responsive layout at 320, 768 and 1440 px. [Report scope and reproduction](test.md#backend-coverage)
+
+### 76. Close banking and payment coverage gaps
+
+The [21 new PostgreSQL integration cases](test.md#banking-and-payment-regression-cases) exercise the customer bank account, merchant payouts, manual credits, both transaction histories and rejected payments. They verify balances, receipts, audit entries and authorization, including retries with conflicting data. The dashboard now expects 51 general backend tests and ten financial integrity tests.
+
+All 61 Maven tests passed locally with no skips. With the same 1,139 executable lines, JaCoCo recorded 1,004 covered lines (88.1%) and 249 of 307 branches (81.1%). All six dashboard and release-rule tests passed, including a check that a missing backend result blocks release.
+
+### 77. Exercise voucher rules and enforce the backend coverage floor
+
+Seven [voucher lifecycle tests](test.md#voucher-lifecycle) cover issuance, simulated purchases, redemption, blocked accounts and merchants, and invalid input. They increased voucher line coverage from 67 of 97 lines to 97 of 97. The complete Maven suite passed all 68 cases and covered 1,034 of 1,139 backend lines (90.8%).
+
+Maven verification and the dashboard now require 80% backend line coverage to prevent regressions. An isolated Maven check rejected empty execution data. Dashboard tests accepted 80% and rejected 79.99% and missing or inconsistent counters. Per-area targets remain advisory.

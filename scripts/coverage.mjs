@@ -1,3 +1,4 @@
+export const minimumLineCoverage = 80
 const areas = {
   payment: ['Payments',95], ledger: ['Ledger',95], auth: ['Authentication',90],
   voucher: ['Vouchers',90], administration: ['Administration',80],
@@ -34,7 +35,7 @@ export function summarizeCoverage(raw) {
   const metrics = ['LINE','BRANCH','METHOD','CLASS'].map((type,i) => ({
     label:['Lines','Branches','Methods','Classes'][i], ...raw.counters[type], value:percent(raw.counters[type])
   }))
-  const groups = [{label:'Backend',target:80,...totals},...lines.sort((a,b) => a.covered/a.total - b.covered/b.total)]
+  const groups = [{label:'Backend',target:minimumLineCoverage,...totals},...lines.sort((a,b) => a.covered/a.total - b.covered/b.total)]
   return { metrics, groups:groups.map(g => ({...g,value:percent(g)})),
     gaps:gaps.sort((a,b) => b.missed - a.missed).slice(0,10) }
 }
@@ -43,7 +44,8 @@ export function coverageSummary(coverage) {
   if (!coverage) return ['', '### JaCoCo coverage unavailable', '']
   return ['', '### JaCoCo · Maven backend tests', '',
     ...coverage.metrics.map(m => '- ' + m.label + ': ' + (m.value === null ? 'N/A' : m.value + '% (' + m.covered + '/' + m.total + ')')),
-    '', '| Area | Lines covered | Coverage | Advisory target |','|---|---|---|---|',
-    ...coverage.groups.map(g => '| ' + [g.label,g.covered + '/' + g.total,g.value + '%',g.target ? g.target + '%' : '—'].join(' | ') + ' |'),
+    '', '| Area | Lines covered | Coverage | Target |','|---|---|---|---|',
+    ...coverage.groups.map(g => '| ' + [g.label,g.covered + '/' + g.total,g.value + '%',
+      g.target ? g.target + (g.label === 'Backend' ? '% required' : '% advisory') : '—'].join(' | ') + ' |'),
     '', 'Download the jacoco-backend artifact for the annotated source report.', '']
 }

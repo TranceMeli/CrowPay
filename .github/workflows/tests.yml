@@ -76,7 +76,7 @@ jobs:
           npm --prefix frontend audit --audit-level=high &
           audit=$!
           backend=success
-          (cd backend/backend && sh ./mvnw -B -ntp test &&
+          (cd backend/backend && sh ./mvnw -B -ntp verify &&
             test -s target/site/jacoco/jacoco.xml && test -s target/site/jacoco/index.html) || backend=failure
           security=success
           wait "$audit" || security=failure

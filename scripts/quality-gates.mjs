@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { summarizeCoverage, coverageSummary } from './coverage.mjs'
+import { summarizeCoverage, coverageSummary, minimumLineCoverage } from './coverage.mjs'
 
 const env = process.env
 const root = new URL('../', import.meta.url)
@@ -41,9 +41,15 @@ export function loadResults(raw) {
   return { stages, balanced, status }
 }
 
-export function evaluate(rows, checks, vitals, mode, rawLoad) {
+export function evaluate(rows, checks, vitals, mode, rawLoad, lines) {
   const local = mode === 'local'
   const gates = []
+  // Compare exact counts. A percentage rounded to 80.0 may still be below the floor.
+  const valid = Number.isSafeInteger(lines?.total) && lines.total > 0 &&
+    Number.isSafeInteger(lines.covered) && lines.covered >= 0 && lines.covered <= lines.total
+  gates.push({ label:'Backend coverage', rule:'At least ' + minimumLineCoverage + '% of Java lines',
+    result: valid ? lines.covered + '/' + lines.total : 'No valid report',
+    status: !valid ? 'Missing' : lines.covered * 100 >= lines.total * minimumLineCoverage ? 'Passed' : 'Failed' })
   const load = loadResults(rawLoad)
   gates.push({ label:'k6 load', rule:'3 stages · zero errors · latency budgets · ledger match',
     status:load.status, result:load.stages.filter(s => s.passed).length + '/3 stages' })
@@ -68,7 +74,7 @@ export function evaluate(rows, checks, vitals, mode, rawLoad) {
   }
   for (const [label, minimum, rule] of [
     ['Unit',6,'Payment calculations'],
-    ['Backend',30,'API, permissions and ledger'],
+    ['Backend',58,'API, banking, vouchers, permissions and ledger'],
     ['Browser',2,'Registration, recovery and payment'],
     ['Acceptance',1,'Customer, merchant and admin'],
     ['Compatibility',local ? 1 : 3,'Keyboard and layout'],
@@ -99,9 +105,10 @@ async function generate() {
   const { rows, coverage } = JSON.parse(readFileSync(0,'utf8'))
   const mode = env.CROWPAY_REPORT_MODE
   const checks = JSON.parse(env.CROWPAY_CHECKS || '{}')
+  const summary = summarizeCoverage(coverage)
   const report = evaluate(rows, checks, read('frontend/playwright-report/vitals.json'), mode,
-    read('frontend/playwright-report/load/results.json'))
-  report.coverage = summarizeCoverage(coverage)
+    read('frontend/playwright-report/load/results.json'), summary?.metrics[0])
+  report.coverage = summary
   report.history = []
   if (mode !== 'local') {
     const run = env.GITHUB_RUN_ID

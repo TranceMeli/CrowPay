@@ -18,7 +18,7 @@ The [public dashboard](https://trancemeli.github.io/CrowPay/) links to its Actio
 
 CI checks tracked files for selected credential patterns, runs ESLint and TypeScript, unit tests and the production build, then runs Maven and the npm audit in parallel. High or critical npm findings block the workflow. The credential patterns are limited and the npm audit does not cover Maven dependencies.
 
-The expected minimum is six payment unit tests, 30 general backend cases, ten financial integrity cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. Five release-rule tests and the k6 workload run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability and visual review remain separate tasks.
+The expected minimum is six payment unit tests, 58 general backend cases, ten financial integrity cases, two Chromium regression scenarios, one Chromium acceptance journey and nine sign-in checks across Chromium, Firefox and WebKit. Seven reporting and release-rule tests and the k6 workload run separately. Sign-in checks use the built frontend with an unauthenticated API stub. They check keyboard focus, three viewport widths and critical axe violations. Chromium measures initial LCP below 2.5 seconds and cumulative unexpected layout shifts below 0.1. Firefox and WebKit check input visibility within 2.5 seconds. These are lab checks. Screen reader usability and visual review remain separate tasks.
 
 One failed browser suite can run again against a new database. A case that fails and then passes counts as **Flaky**. Test time sums individual durations from final reports. History uses the previous Pages snapshot and keeps up to 20 attempts. The trend starts over if that snapshot is unavailable. Raw reports, traces, failure screenshots and diagnostics stay out of uploaded artifacts. The gallery uses only versioned demo images.
 
@@ -26,11 +26,34 @@ This simulation deploys the report only. Application staging, production promoti
 
 ## Backend coverage
 
-Run the complete Maven suite in `backend/backend` with the test database configured. On Windows, run `./mvnw.cmd clean test`. JaCoCo 0.8.16 instruments CrowPay classes in the test JVM and writes `target/site/jacoco/index.html` and `jacoco.xml`. Return to the repository root and run `./scripts/test-dashboard.ps1`. A focused Maven run replaces the local coverage data with its own results. Use the complete suite for comparisons.
+Run the complete Maven suite in `backend/backend` with the test database configured. On Windows, run `./mvnw.cmd clean verify`. JaCoCo 0.8.16 instruments CrowPay classes in the test JVM and writes `target/site/jacoco/index.html` and `jacoco.xml`. Return to the repository root and run `./scripts/test-dashboard.ps1`. A focused Maven run replaces the local coverage data with its own results. Use the complete suite for comparisons.
 
-The [dashboard](https://trancemeli.github.io/CrowPay/#coverage) reports line, branch, method and class coverage. Each area combines the executable lines across its Java subpackages. The ten largest class gaps are ordered by missed lines. Published runs retain up to 20 line coverage readings, omitting runs without a measurement. The proposed targets are advisory. CI requires the report files but applies no minimum percentage.
+The [dashboard](https://trancemeli.github.io/CrowPay/#coverage) reports line, branch, method and class coverage. Each area combines the executable lines across its Java subpackages. The ten largest class gaps are ordered by missed lines. Published runs retain up to 20 line coverage readings, omitting runs without a measurement.
+
+**Required minimum: 80% of executable backend lines.** Maven applies the JaCoCo bundle check during `verify`. CI requires both report files. The dashboard compares the exact covered and total line counts before rounding. Missing coverage blocks CI, and 79.99% fails even if the display rounds to 80.0%. Individual package goals remain advisory. For focused tests, use the Maven `test` phase.
 
 The Actions summary includes the totals and area breakdown. Download the `jacoco-backend-<attempt>` artifact within 14 days, extract it and open `index.html` for line-level details. Pages receives aggregate counts and class names only. Browser tests and k6 run against separate JVMs. Frontend coverage is outside this measurement.
+
+### Voucher lifecycle
+
+The [seven additional cases](backend/backend/src/test/java/com/example/backend/voucher/VoucherLifecycleTests.java) exercise the controller directly with fixture principals, Jakarta validation and real PostgreSQL transactions. They verify top-up defaults, explicit merchant assignment, one-time redemption, blocking, purchase and redemption by different users, invalid destinations, batch and expiry limits, and input validation. They also check that the response prevents caching and that text representations conceal codes.
+
+The first full verification with these cases passed 68 backend tests. Voucher line coverage increased from 69.1% to 100% (97 of 97 lines). Overall line coverage reached 90.8% (1,034 of 1,139 lines).
+
+### Banking and payment regression cases
+
+These 21 additional tests use PostgreSQL. The service tests roll back their fixtures. The HTTP test removes its registered user after checking the responses. The separate financial integrity suite checks outcomes across committed transactions.
+
+Before the voucher additions, the full local suite passed all 61 backend tests. Line coverage increased from 70.1% to 88.1%, branch coverage from 48.9% to 81.1%, method coverage from 66.0% to 81.5% and class coverage from 74.8% to 88.8%. The measurement includes the same 143 production classes in both runs.
+
+| Suite | Cases | What the tests verify |
+| --- | ---: | --- |
+| [Customer banking](backend/backend/src/test/java/com/example/backend/wallet/CustomerBankTests.java) | 4 | Active accounts, verification code expiry and reuse, deposit and withdrawal retries, and overdraft rejection |
+| [Merchant payouts](backend/backend/src/test/java/com/example/backend/merchant/service/MerchantPayoutTests.java) | 3 | Owner permissions, fictional card details, verification, company balance and payout receipts |
+| [Manual credits](backend/backend/src/test/java/com/example/backend/administration/service/ManualCreditTests.java) | 4 | Recipient eligibility, administrator permissions, ledger reconciliation, a single audit event on retry and conflicting request data |
+| [Customer and merchant history](backend/backend/src/test/java/com/example/backend/wallet/ActivityHistoryTests.java) | 5 | Shared posting references for split payments, private notes, UTC day boundaries, invalid filters and pagination across 26 sales |
+| [New customer HTTP access](backend/backend/src/test/java/com/example/backend/auth/RegistrationHttpTests.java) | 1 | Authentication, empty histories, an unverified bank account and cache prevention across five routes |
+| [Payment failures](backend/backend/src/test/java/com/example/backend/payment/PaymentFailureTests.java) | 4 | Self-transfers, changed recipients, checkout limits, insufficient funds, cancellation ownership and finality |
 
 ## Payment load with k6
 

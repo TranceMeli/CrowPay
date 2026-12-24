@@ -108,7 +108,7 @@ img { width:100%; display:block; aspect-ratio:1.55; object-fit:cover; object-pos
 <section id="issues"></section>
 <section id="coverage">
   <h2>Backend coverage · JaCoCo</h2>
-  <p>Maven tests only. Browser and k6 runs use separate servers. Line targets are advisory.</p>
+  <p>Maven tests only. Backend line coverage must reach 80%. Individual area targets remain advisory.</p>
   <div id="coverage-content"></div>
 </section>
 <section id="load">
@@ -199,7 +199,7 @@ if (!coverage) {
     if (group.target) fill.className = group.covered * 100 >= group.target * group.total ? 'met' : 'below'
     add(row,'b',group.value.toFixed(1) + '%')
     add(row,'small',group.covered + ' / ' + group.total)
-    add(row,'small',group.target ? 'Target ' + group.target + '%' : 'No target')
+    add(row,'small',group.target ? (group.label === 'Backend' ? 'Min. ' : 'Target ') + group.target + '%' : 'No target')
   }
   if (coverage.gaps.length) {
     const toggle = add(panel,'button','Largest gaps by class')

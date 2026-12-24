@@ -285,6 +285,36 @@ class RegistrationHttpTests {
     }
 
     @Test
+    void newCustomerHasPrivateEmptyHistoriesAndAnUnverifiedBankAccount() throws Exception {
+        String name = "Fresh-" + UUID.randomUUID();
+        try {
+            assertThat(post(json.writeValueAsString(Map.of("username", name, "email",
+                    name + "@example.test", "password", password))).statusCode()).isEqualTo(201);
+            String token = json.readTree(login(name, password).body()).get("accessToken").asString();
+            for (String path : java.util.List.of("/api/v1/payments/p2p", "/api/v1/payments/merchant/history",
+                    "/api/v1/merchant-payment-requests/me", "/api/v1/wallet/activity", "/api/v1/wallet/bank-account")) {
+                assertThat(authenticatedGet(path, null).statusCode()).as(path).isEqualTo(401);
+                var response = authenticatedGet(path, token);
+                assertThat(response.statusCode()).as(path).isEqualTo(200);
+                assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+                var body = json.readTree(response.body());
+                if (path.endsWith("bank-account")) {
+                    assertThat(body.get("verified").asBoolean()).isFalse();
+                    assertThat(body.get("transactions").size()).isZero();
+                } else if (path.endsWith("activity")) {
+                    assertThat(body.get("entries").size()).isZero();
+                    assertThat(body.get("hasMore").asBoolean()).isFalse();
+                } else {
+                    assertThat(body.isArray()).isTrue();
+                    assertThat(body.size()).isZero();
+                }
+            }
+        } finally {
+            db.sql("delete from app_user where username = ?").param(name).update();
+        }
+    }
+
+    @Test
     void readsOnlyTheCallersWalletBalance() throws Exception {
         String first = "Wallet-" + UUID.randomUUID();
         String second = "Wallet-" + UUID.randomUUID();
